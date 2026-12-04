@@ -40,8 +40,8 @@ anything under either directory.
 keeps its own system skills in `~/.codex/skills`, so don't link that one.
 
 **Skills are tracked three different ways.** In-repo skills
-(`design-with-tailwind-plus`, `rails-architect`, `cloudflare-domain-setup`) are
-normal source. `rails-audit-thoughtbot` is a clone of
+(`design-with-tailwind-plus`, `rails-architect`, `cloudflare-domain-setup`,
+`mayfly`) are normal source. `rails-audit-thoughtbot` is a clone of
 [an external repo](https://github.com/thoughtbot/rails-audit-thoughtbot) and is
 gitignored. `sosumi` and `agent-browser` are tracked single-file stubs refreshed
 from upstream:
