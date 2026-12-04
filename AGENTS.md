@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Brian's personal dotfiles — zsh, vim, tmux, sqlite/psql/gem configs, and Claude
-Code settings — symlinked into `$HOME` by `install.sh`, which backs up any
-existing file to `*.backup` first. To learn what a config does, read it; the
+Code settings — symlinked into `$HOME` by `install.sh`, which moves any
+existing file into `~/.dotfiles_backup_<timestamp>/` first. To learn what a config does, read it; the
 files are short and this file only covers what reading them won't tell you.
 
 ## Gotchas
