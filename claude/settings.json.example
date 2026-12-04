@@ -31,6 +31,21 @@
       "Bash(rm -rf ~/*)"
     ]
   },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/rm_rf_guard.py",
+            "onFailure": "block",
+            "statusMessage": "Checking rm -rf target"
+          }
+        ]
+      }
+    ]
+  },
   "statusLine": {
     "type": "command",
     "command": "~/.claude/statusline.sh"
