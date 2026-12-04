@@ -15,9 +15,6 @@ hierarchy.
 ## Code
 
 - Never add backward compatibility without asking first.
-- Fix bugs and outdated docs you come across, each in its own commit in the same
-  PR. Raise anything larger — something that needs its own design discussion or
-  changes behavior beyond the bug — rather than folding it in.
 
 ## Git
 
