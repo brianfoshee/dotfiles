@@ -35,3 +35,5 @@ feedback/
 uploads/
 policy-limits*
 gh-pr-status-cache.json
+bridge-spawn/
+role.md

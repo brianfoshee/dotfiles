@@ -54,6 +54,22 @@ link_file "$DOTFILES_DIR/nofrils-dark.vim" "$HOME/.vim/colors/nofrils-dark.vim"
 # Claude Code configuration
 link_file "$DOTFILES_DIR/claude" "$HOME/.claude"
 
+# Pick this machine's agent rules: DOTFILES_ROLE=personal (default) or
+# DOTFILES_ROLE=factory. Without DOTFILES_ROLE, an existing role is kept.
+if [ -z "$DOTFILES_ROLE" ] && [ -L "$HOME/.claude/role.md" ]; then
+    DOTFILES_ROLE="$(basename "$(readlink "$HOME/.claude/role.md")" .md)"
+    DOTFILES_ROLE="${DOTFILES_ROLE#AGENTS.}"
+    echo "Keeping existing role: $DOTFILES_ROLE"
+fi
+DOTFILES_ROLE="${DOTFILES_ROLE:-personal}"
+if [ ! -f "$DOTFILES_DIR/claude/AGENTS.$DOTFILES_ROLE.md" ]; then
+    echo "Unknown DOTFILES_ROLE '$DOTFILES_ROLE': no claude/AGENTS.$DOTFILES_ROLE.md" >&2
+    exit 1
+fi
+link_file "$DOTFILES_DIR/claude/AGENTS.$DOTFILES_ROLE.md" "$HOME/.claude/role.md"
+# The prompt and tmux bar read this to tell the factory box apart
+echo "$DOTFILES_ROLE" > "$HOME/.machine_role"
+
 # Seed live settings from the tracked template on first install.
 # Claude Code rewrites settings.json at runtime, so never overwrite an existing one.
 if [ ! -e "$HOME/.claude/settings.json" ]; then
