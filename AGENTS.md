@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Brian's personal dotfiles — zsh, vim, tmux, sqlite/psql/gem configs, and Claude
-Code settings — symlinked into `$HOME` by `install.sh`, which moves any
+Brian's personal dotfiles — zsh, vim, tmux, sqlite/psql/gem configs, coding
+agent rules, and Claude Code and Codex settings — symlinked into `$HOME` by `install.sh`, which moves any
 existing file into `~/.dotfiles_backup_<timestamp>/` first. To learn what a config does, read it; the
 files are short and this file only covers what reading them won't tell you.
 
@@ -20,11 +20,20 @@ machine-specific config; it's `chmod 600` and untracked. API tokens come from
 `~/.github-api-token` and `~/.anthropic-api-token`. Nothing sensitive belongs in
 this repo.
 
-**`claude/` is a live directory,** symlinked to `~/.claude`, so it fills with
-runtime state — sessions, projects, caches, daemon files. `claude/.gitignore`
-excludes all of that plus `settings.json` itself; the tracked file is
-`settings.json.example`, which `install.sh` seeds on first install. Check that
-gitignore before adding anything under `claude/`.
+**Agent rules live in `agents/`,** symlinked to `~/.agents`: `shared.md` for
+every machine plus `roles/<role>.md` for this machine's role. Claude imports
+both live from `claude/CLAUDE.md`. Codex can't import files, so `install.sh`
+concatenates them into the untracked `agents/AGENTS.md`, which
+`~/.codex/AGENTS.md` links to; re-run `install.sh` after changing the rules or
+Codex keeps the old copy.
+
+**`claude/` and `codex/` are live directories,** symlinked to `~/.claude` and
+`~/.codex`, so they fill with runtime state — sessions, auth, caches, databases.
+`claude/.gitignore` excludes that state; `codex/.gitignore` ignores everything
+except what it lists. Each agent rewrites its own settings at runtime, so the
+tracked files are templates (`settings.json.example`, `config.toml.example`)
+that `install.sh` seeds on first install. Check the gitignore before adding
+anything under either directory.
 
 **Skills are tracked three different ways.** In-repo skills
 (`design-with-tailwind-plus`, `rails-architect`, `cloudflare-domain-setup`) are

@@ -1,0 +1,5 @@
+# ~/.codex holds auth, sessions, logs, databases and other runtime state.
+# Track only what's listed here.
+*
+!.gitignore
+!config.toml.example
