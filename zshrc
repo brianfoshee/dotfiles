@@ -54,6 +54,7 @@ alias ga='git add'
 alias gc='git commit'
 alias gd='git diff'
 alias gr='git rm'
+alias gfp='git fetch --prune && git pull'
 # Done with a merged branch: switch to the default branch, sync, delete the old one
 gdone() {
   local prev main
@@ -106,6 +107,9 @@ export PATH="$HOME/.local/bin:$PATH"
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:$HOME/.lmstudio/bin"
 # End of LM Studio CLI section
+
+# add oMLX binary to path
+export PATH="$PATH:$HOME/.omlx/bin/omlx"
 
 # Machine-specific config (API tokens, VM env, host overrides).
 # Not tracked in this repo. Sourced last so it can override anything above.
