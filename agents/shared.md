@@ -1,5 +1,4 @@
-Rules for every machine. `role.md` (a link to `AGENTS.personal.md` or
-`AGENTS.factory.md`) adds the rules for this machine's role.
+Rules for every machine. The rules for this machine's role follow these.
 
 Doing it right beats doing it fast. Tedious, systematic work is often the correct
 work; abandon an approach because it's wrong, not because it's repetitive.

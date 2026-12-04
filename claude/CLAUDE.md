@@ -1,2 +1,2 @@
-@AGENTS.md
-@role.md
+@~/.agents/shared.md
+@~/.agents/role.md

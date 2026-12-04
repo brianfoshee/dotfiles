@@ -24,8 +24,11 @@ ln -s ~/.dotfiles/vimrc ~/.vimrc
 ln -s ~/.dotfiles/zshrc ~/.zshrc
 ln -s ~/.dotfiles/nofrils-dark.vim ~/.vim/colors/nofrils-dark.vim
 
-# Claude Code configuration
+# Coding agent rules, Claude Code and Codex configuration
+# (install.sh also links this machine's role rules and builds ~/.agents/AGENTS.md)
+ln -s ~/.dotfiles/agents ~/.agents
 ln -s ~/.dotfiles/claude ~/.claude
+ln -s ~/.dotfiles/codex ~/.codex
 
 # oh-my-zsh theme
 ln -s ~/.dotfiles/brianfoshee.zsh-theme ~/.oh-my-zsh/themes/brianfoshee.zsh-theme

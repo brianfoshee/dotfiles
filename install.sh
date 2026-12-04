@@ -34,6 +34,20 @@ link_file() {
     ln -s "$source" "$target"
 }
 
+# Copy a tracked template into place on first install. The agents rewrite these
+# files at runtime, so an existing one is never overwritten.
+seed_file() {
+    local template="$1"
+    local target="$2"
+
+    if [ ! -e "$target" ]; then
+        echo "Seeding $target from $(basename "$template")"
+        cp "$template" "$target"
+    else
+        echo "Keeping existing $target"
+    fi
+}
+
 echo "Installing dotfiles from $DOTFILES_DIR"
 echo
 
@@ -51,33 +65,44 @@ link_file "$DOTFILES_DIR/zshrc" "$HOME/.zshrc"
 # Vim color scheme
 link_file "$DOTFILES_DIR/nofrils-dark.vim" "$HOME/.vim/colors/nofrils-dark.vim"
 
-# Claude Code configuration
-link_file "$DOTFILES_DIR/claude" "$HOME/.claude"
+# Agent rules, read by every coding agent through ~/.agents
+link_file "$DOTFILES_DIR/agents" "$HOME/.agents"
 
 # Pick this machine's agent rules: DOTFILES_ROLE=personal (default) or
 # DOTFILES_ROLE=factory. Without DOTFILES_ROLE, an existing role is kept.
-if [ -z "$DOTFILES_ROLE" ] && [ -L "$HOME/.claude/role.md" ]; then
-    DOTFILES_ROLE="$(basename "$(readlink "$HOME/.claude/role.md")" .md)"
-    DOTFILES_ROLE="${DOTFILES_ROLE#AGENTS.}"
+if [ -z "$DOTFILES_ROLE" ] && [ -f "$HOME/.machine_role" ]; then
+    DOTFILES_ROLE="$(cat "$HOME/.machine_role")"
     echo "Keeping existing role: $DOTFILES_ROLE"
 fi
 DOTFILES_ROLE="${DOTFILES_ROLE:-personal}"
-if [ ! -f "$DOTFILES_DIR/claude/AGENTS.$DOTFILES_ROLE.md" ]; then
-    echo "Unknown DOTFILES_ROLE '$DOTFILES_ROLE': no claude/AGENTS.$DOTFILES_ROLE.md" >&2
+ROLE_FILE="$DOTFILES_DIR/agents/roles/$DOTFILES_ROLE.md"
+if [ ! -f "$ROLE_FILE" ]; then
+    echo "Unknown DOTFILES_ROLE '$DOTFILES_ROLE': no agents/roles/$DOTFILES_ROLE.md" >&2
     exit 1
 fi
-link_file "$DOTFILES_DIR/claude/AGENTS.$DOTFILES_ROLE.md" "$HOME/.claude/role.md"
+link_file "$ROLE_FILE" "$HOME/.agents/role.md"
 # The prompt and tmux bar read this to tell the factory box apart
 echo "$DOTFILES_ROLE" > "$HOME/.machine_role"
 
-# Seed live settings from the tracked template on first install.
-# Claude Code rewrites settings.json at runtime, so never overwrite an existing one.
-if [ ! -e "$HOME/.claude/settings.json" ]; then
-    echo "Seeding settings.json from settings.json.example"
-    cp "$HOME/.claude/settings.json.example" "$HOME/.claude/settings.json"
-else
-    echo "Keeping existing settings.json"
-fi
+# Agents that can't import files (Codex) read one combined copy of the rules.
+# It is rebuilt here, so re-run install.sh after the rules change.
+echo "Building ~/.agents/AGENTS.md for role $DOTFILES_ROLE"
+{
+    echo "<!-- Built by install.sh from agents/shared.md and agents/roles/$DOTFILES_ROLE.md. Edit those and re-run install.sh. -->"
+    echo
+    cat "$DOTFILES_DIR/agents/shared.md"
+    echo
+    cat "$ROLE_FILE"
+} > "$DOTFILES_DIR/agents/AGENTS.md"
+
+# Claude Code configuration
+link_file "$DOTFILES_DIR/claude" "$HOME/.claude"
+seed_file "$HOME/.claude/settings.json.example" "$HOME/.claude/settings.json"
+
+# Codex configuration
+link_file "$DOTFILES_DIR/codex" "$HOME/.codex"
+link_file "$DOTFILES_DIR/agents/AGENTS.md" "$HOME/.codex/AGENTS.md"
+seed_file "$HOME/.codex/config.toml.example" "$HOME/.codex/config.toml"
 
 # oh-my-zsh theme (only if oh-my-zsh is installed)
 if [ -d "$HOME/.oh-my-zsh/themes" ]; then

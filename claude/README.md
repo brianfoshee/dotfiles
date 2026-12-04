@@ -14,9 +14,7 @@ ln -s ~/.dotfiles/claude ~/.claude
 
 ### Core Configuration
 
-- **AGENTS.md**: Global guidelines and rules for Claude Code on every machine: code style, testing, debugging, git safety, secrets. Inspired by [github.com/obra/dotfiles](https://github.com/obra/dotfiles/blob/main/.claude/CLAUDE.md). `CLAUDE.md` imports it, since Claude Code only reads the user-level file under that name.
-
-- **AGENTS.personal.md** / **AGENTS.factory.md**: Rules for one kind of machine. Personal computers get the collaboration style and the ask-first rules. The factory box gets the ownership and best-judgment rules. `CLAUDE.md` also imports `role.md`, an untracked link to one of them that `install.sh` makes. Pick the role with `DOTFILES_ROLE=factory ./install.sh` (default `personal`); a later run without `DOTFILES_ROLE` keeps the current role.
+- **CLAUDE.md**: Imports the agent rules from `~/.agents` (the repo's `agents/` directory): `shared.md`, the rules for every machine (code style, testing, debugging, git safety, secrets; inspired by [github.com/obra/dotfiles](https://github.com/obra/dotfiles/blob/main/.claude/CLAUDE.md)), and `role.md`, an untracked link to `roles/personal.md` or `roles/factory.md`. Personal computers get the collaboration style and the ask-first rules; the factory box gets the ownership and best-judgment rules. Pick the role with `DOTFILES_ROLE=factory ./install.sh` (default `personal`); a later run without `DOTFILES_ROLE` keeps the current role, which `install.sh` records in `~/.machine_role`.
 
 - **settings.json**: Claude Code settings including:
   - Custom status line command (shows user, cwd, git branch, and dirty status)
@@ -39,7 +37,7 @@ Claude Code takes over the copy from there. Re-diff the two files periodically i
 
 ### Custom Skills
 
-The `skills/` directory contains specialized agent skills that extend Claude Code's capabilities:
+`skills/` is a link to the repo's `agents/skills/`, which Codex also reads (as `~/.agents/skills`). It contains specialized agent skills:
 
 #### design-with-tailwind-plus
 

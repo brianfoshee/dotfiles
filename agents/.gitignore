@@ -1,0 +1,11 @@
+# Made by install.sh for this machine's role
+/role.md
+/AGENTS.md
+
+# Licensed Tailwind Plus components (see skills/design-with-tailwind-plus)
+tailwind_all_components.json
+tailwind_all_components.old.json
+# A clone of an external repo
+/skills/rails-audit-thoughtbot/
+# Skills Claude Code syncs from claude.ai
+/skills/synced/
