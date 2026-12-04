@@ -15,8 +15,6 @@ hierarchy.
 ## Code
 
 - Never add backward compatibility without asking first.
-- Fix bugs you come across; note unrelated issues rather than fixing them in the
-  same change.
 
 ## Git
 

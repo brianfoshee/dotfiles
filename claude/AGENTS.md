@@ -11,6 +11,9 @@ work; abandon an approach because it's wrong, not because it's repetitive.
 - Comments say what the code does or why it exists — never its history. Don't
   remove a comment unless you can prove it's false.
 - Use a formatter; don't hand-adjust whitespace.
+- Fix bugs and outdated docs you come across, each in its own commit in the same
+  PR. Raise anything larger — something that needs its own design discussion or
+  changes behavior beyond the bug — rather than folding it in.
 
 ## Tests
 
