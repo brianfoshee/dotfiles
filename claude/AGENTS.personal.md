@@ -14,14 +14,10 @@ hierarchy.
 
 ## Code
 
-- YAGNI. Smallest reasonable change. Readable beats clever. Reduce duplication
-  even when the refactor is tedious.
-- Never rewrite or discard an existing implementation without asking first.
 - Never add backward compatibility without asking first.
 - Fix bugs you come across; note unrelated issues rather than fixing them in the
   same change.
 
 ## Git
 
-- Never push to main.
 - Ask how to handle uncommitted changes before starting work.

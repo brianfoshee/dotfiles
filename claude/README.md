@@ -14,15 +14,16 @@ ln -s ~/.dotfiles/claude ~/.claude
 
 ### Core Configuration
 
-- **AGENTS.md**: Global guidelines and rules for Claude Code on every machine: testing, debugging, git safety, secrets. Inspired by [github.com/obra/dotfiles](https://github.com/obra/dotfiles/blob/main/.claude/CLAUDE.md). `CLAUDE.md` imports it, since Claude Code only reads the user-level file under that name.
+- **AGENTS.md**: Global guidelines and rules for Claude Code on every machine: code style, testing, debugging, git safety, secrets. Inspired by [github.com/obra/dotfiles](https://github.com/obra/dotfiles/blob/main/.claude/CLAUDE.md). `CLAUDE.md` imports it, since Claude Code only reads the user-level file under that name.
 
-- **AGENTS.personal.md** / **AGENTS.factory.md**: Rules for one kind of machine. Personal computers get the collaboration style and the ask-first code rules. The factory box gets the ownership and best-judgment rules. `CLAUDE.md` also imports `role.md`, an untracked link to one of them that `install.sh` makes. Pick the role with `DOTFILES_ROLE=factory ./install.sh` (default `personal`); a later run without `DOTFILES_ROLE` keeps the current role.
+- **AGENTS.personal.md** / **AGENTS.factory.md**: Rules for one kind of machine. Personal computers get the collaboration style and the ask-first rules. The factory box gets the ownership and best-judgment rules. `CLAUDE.md` also imports `role.md`, an untracked link to one of them that `install.sh` makes. Pick the role with `DOTFILES_ROLE=factory ./install.sh` (default `personal`); a later run without `DOTFILES_ROLE` keeps the current role.
 
 - **settings.json**: Claude Code settings including:
   - Custom status line command (shows user, cwd, git branch, and dirty status)
   - Cleanup period (180 days - chat transcripts older than this are auto-removed)
   - Vim editor mode and fullscreen TUI
-  - A `permissions.deny` list as a safety net under `auto` mode (blocks reading secret files, `git push`, and destructive `rm -rf`)
+  - A `permissions.deny` list as a safety net under `auto` mode (blocks reading secret files, Rails credentials commands, and `rm -rf` on `/` or `~`)
+  - A `PreToolUse` hook, `hooks/rm_rf_guard.py`, that blocks `rm -rf` on any absolute or `~` path outside Claude Code's scratchpads in `/private/tmp/claude-<uid>/`
 
   The live `settings.json` is **not** tracked in git — Claude Code rewrites it at runtime (embedding transient state like survey timestamps), so it's `.gitignore`d to avoid churn. The tracked template is **`settings.json.example`**.
 

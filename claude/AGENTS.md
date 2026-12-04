@@ -6,6 +6,8 @@ work; abandon an approach because it's wrong, not because it's repetitive.
 
 ## Code
 
+- YAGNI. Smallest reasonable change. Readable beats clever. Reduce duplication
+  even when the refactor is tedious.
 - Comments say what the code does or why it exists — never its history. Don't
   remove a comment unless you can prove it's false.
 - Use a formatter; don't hand-adjust whitespace.
@@ -28,6 +30,7 @@ more fixes.
 ## Git
 
 - Never commit to main — branch first.
+- Never push to main.
 - Never run "git add -A". Explicitly stage files for commit.
 - Never skip or disable a pre-commit hook.
 
