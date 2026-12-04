@@ -39,11 +39,20 @@ anything under either directory.
 `~/.agents/skills` itself, and `claude/skills` is a tracked link to it. Codex
 keeps its own system skills in `~/.codex/skills`, so don't link that one.
 
-**Skills are tracked three different ways.** In-repo skills
+**Skills are tracked four different ways.** In-repo skills
 (`design-with-tailwind-plus`, `rails-architect`, `cloudflare-domain-setup`,
 `mayfly`) are normal source. `rails-audit-thoughtbot` is a clone of
 [an external repo](https://github.com/thoughtbot/rails-audit-thoughtbot) and is
-gitignored. `sosumi` and `agent-browser` are tracked single-file stubs refreshed
+gitignored. `security-audit` lives in a subdirectory of
+[its repo](https://github.com/cloudflare/security-audit-skill), so the repo is
+cloned into the gitignored `agents/vendor/` and linked in:
+
+```bash
+git clone https://github.com/cloudflare/security-audit-skill agents/vendor/security-audit-skill
+ln -s ../vendor/security-audit-skill/skills/security-audit agents/skills/security-audit
+```
+
+`sosumi` and `agent-browser` are tracked single-file stubs refreshed
 from upstream:
 
 ```bash
