@@ -37,7 +37,7 @@ Claude Code takes over the copy from there. Re-diff the two files periodically i
 
 ### Custom Skills
 
-The `skills/` directory contains specialized agent skills that extend Claude Code's capabilities:
+`skills/` is a link to the repo's `agents/skills/`, which Codex also reads (as `~/.agents/skills`). It contains specialized agent skills:
 
 #### design-with-tailwind-plus
 

@@ -35,6 +35,10 @@ tracked files are templates (`settings.json.example`, `config.toml.example`)
 that `install.sh` seeds on first install. Check the gitignore before adding
 anything under either directory.
 
+**Skills live in `agents/skills/`,** shared by every agent: Codex reads
+`~/.agents/skills` itself, and `claude/skills` is a tracked link to it. Codex
+keeps its own system skills in `~/.codex/skills`, so don't link that one.
+
 **Skills are tracked three different ways.** In-repo skills
 (`design-with-tailwind-plus`, `rails-architect`, `cloudflare-domain-setup`) are
 normal source. `rails-audit-thoughtbot` is a clone of
@@ -43,11 +47,11 @@ gitignored. `sosumi` and `agent-browser` are tracked single-file stubs refreshed
 from upstream:
 
 ```bash
-curl -o claude/skills/sosumi/SKILL.md https://sosumi.ai/SKILL.md
-curl -o claude/skills/agent-browser/SKILL.md https://raw.githubusercontent.com/vercel-labs/agent-browser/main/skills/agent-browser/SKILL.md
+curl -o agents/skills/sosumi/SKILL.md https://sosumi.ai/SKILL.md
+curl -o agents/skills/agent-browser/SKILL.md https://raw.githubusercontent.com/vercel-labs/agent-browser/main/skills/agent-browser/SKILL.md
 ```
 
-Conventions for writing skills live in `claude/skills/AGENTS.md`.
+Conventions for writing skills live in `agents/skills/AGENTS.md`.
 
 **Tailwind Plus components are licensed.** `design-with-tailwind-plus` is backed
 by an untracked 23MB `tailwind_all_components.json`. Raise license compliance
