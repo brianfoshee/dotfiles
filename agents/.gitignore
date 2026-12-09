@@ -12,3 +12,5 @@ tailwind_all_components.old.json
 /skills/security-audit
 # Skills Claude Code syncs from claude.ai
 /skills/synced/
+# Skills an agent trashed at runtime
+/skills/.trash/
