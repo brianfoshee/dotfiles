@@ -16,12 +16,26 @@ disable-model-invocation: true          # Never auto-triggers
 user-invocable: false                   # Hidden from the / menu
 context: fork                           # Runs in an isolated subagent context
 agent: Explore                          # Subagent type when forked
+background: false                       # Forked: reply in the calling turn
 ---
 ```
 
 The description decides when the skill gets invoked, so name the concrete tasks
 and their trigger words — "reviewing Rails applications, designing features" —
 rather than "helps with Rails stuff".
+
+A forked skill's body is the subagent's whole prompt: it sees none of the calling
+conversation, and the caller's args arrive appended as `ARGUMENTS: <value>`
+unless the body places them with `$ARGUMENTS`. So fork only a skill that states a
+task, have the description tell callers what to pass, and say what to reply when
+nothing was passed — a fork holding only reference material returns nothing.
+Forks run in the background by default; set `background: false` when the caller
+needs the answer in the same turn.
+
+Every agent shares these skills, and the fields past `allowed-tools` are Claude
+Code's own — an agent that ignores them loads the skill into the working
+conversation. Keep the description and body free of any one agent's mechanics,
+so a forked skill reads correctly inline too.
 
 ## Body
 
