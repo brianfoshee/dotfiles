@@ -2,12 +2,29 @@
 
 ## Initial Installation
 
-The installer requires Python 3.11 or newer (`brew install python`).
+Every machine has a role: `personal` (Brian's own computers, the default) or
+`factory` (the always-on machines that run agents). The role picks the agent
+rules, the shell additions in `zsh/<role>.zsh` and the package list. Every
+factory machine gets the same setup, so any of them can take on any factory job.
+
+On a new computer, install [Homebrew](https://brew.sh), clone this repo to
+`~/.dotfiles`, then:
 
 ```bash
 cd ~/.dotfiles
-./install.sh
+DOTFILES_ROLE=factory ./install.sh --packages   # or DOTFILES_ROLE=personal
 ```
+
+`--packages` installs `Brewfile` (every machine) and `Brewfile.<role>`, and
+oh-my-zsh if it is missing. Without it the script only makes links, which is
+safe to re-run at any time. A later run without `DOTFILES_ROLE` keeps the role
+it recorded in `~/.machine_role`.
+
+Then fill in what is never tracked (see "Machine-Specific Config"):
+`~/.gitconfig.local`, `~/.zshrc.local` and `~/.mcp.env`.
+
+The installer requires Python 3.11 or newer. The shared Brewfile installs it
+with `--packages`. For a plain install, run `brew install python` first.
 
 The installer links the dotfiles and registers [the Codex status line](codex/statusline.py)
 in `~/.codex/config.toml`. It selects **Dotfiles statusline** unless you've already
@@ -20,6 +37,7 @@ your choice.
 ```bash
 # Core configuration files
 ln -s ~/.dotfiles/gemrc ~/.gemrc
+ln -s ~/.dotfiles/gitconfig ~/.gitconfig
 ln -s ~/.dotfiles/gitignore_global ~/.gitignore_global
 ln -s ~/.dotfiles/ignore ~/.ignore
 ln -s ~/.dotfiles/hushlogin ~/.hushlogin
@@ -40,7 +58,51 @@ ln -s ~/.dotfiles/codex ~/.codex
 ln -s ~/.dotfiles/brianfoshee.zsh-theme ~/.oh-my-zsh/themes/brianfoshee.zsh-theme
 ```
 
+## Coding Agents
+
+Claude Code, Codex, Pi and Hermes share one set of rules, skills and MCP
+servers, all kept in `agents/` (linked to `~/.agents`):
+
+| | Rules | Skills | MCP servers |
+|---|---|---|---|
+| Claude Code | `~/.claude/CLAUDE.md` imports `shared.md` and `role.md` | `~/.claude/skills` links to `agents/skills` | `claude mcp add-json` |
+| Codex | `~/.codex/AGENTS.md` links to the combined `agents/AGENTS.md` | reads `~/.agents/skills` itself | `~/.codex/config.toml` |
+| Pi | `~/.pi/agent/AGENTS.md` links to the combined file | reads `~/.agents/skills` itself | `~/.pi/agent/mcp.json` |
+| Hermes | `~/.hermes/SOUL.md` links to the combined file | its config lists `~/.agents/skills` | `hermes config set` |
+
+`install.sh` makes the links for every agent that is installed. The MCP servers
+are a separate step, because it writes secrets into each agent's own config:
+
+```bash
+python3 ~/.agents/sync_mcp.py --dry-run   # say what would change
+python3 ~/.agents/sync_mcp.py             # apply
+```
+
+`agents/mcp.json` is the one list. A value in it can hold `${NAME}`; the script
+fills it from `~/.mcp.env` or the environment. Run it from a terminal, not from
+inside a Claude Code session, which refuses the command it uses. Each agent
+signs in to a server that needs it with its own command afterwards (`/mcp` in
+Claude Code, `codex mcp login`, `pi mcp login`, `hermes mcp login`).
+
 ## Machine-Specific Config
+
+`~/.gitconfig` is the tracked `gitconfig`, which has no identity in it. Who the
+machine commits as goes in `~/.gitconfig.local`, which `install.sh` seeds from
+`gitconfig.local.example`:
+
+```ini
+[user]
+	name = Your Name
+	email = you@example.com
+```
+
+`~/.mcp.env` (`chmod 600`) holds the values `agents/mcp.json` names:
+
+```sh
+GRAFANA_URL=...
+GRAFANA_SERVICE_ACCOUNT_TOKEN=...
+RECALL_MCP_URL=...
+```
 
 `~/.zshrc` sources `~/.zshrc.local` at the very end (if present) for host-specific config that doesn't belong in this repo — API tokens, VM secrets, per-machine PATH/alias overrides, etc. The file is `chmod 600` and not tracked here. Create it on each new machine and source whatever that host needs:
 

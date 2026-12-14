@@ -1,7 +1,8 @@
 # AGENTS.md
 
-Brian's personal dotfiles — zsh, vim, tmux, sqlite/psql/gem configs, coding
-agent rules, and Claude Code and Codex settings — symlinked into `$HOME` by `install.sh`, which moves any
+Brian's dotfiles — zsh, vim, tmux, git, sqlite/psql/gem configs, coding
+agent rules, and settings for Claude Code, Codex, Pi and Hermes — for his
+personal computers and his factory machines, symlinked into `$HOME` by `install.sh`, which moves any
 existing file into `~/.dotfiles_backup_<timestamp>/` first. To learn what a config does, read it; the
 files are short and this file only covers what reading them won't tell you.
 
@@ -17,15 +18,32 @@ handling — without approval and testing across several file types.
 
 **Secrets live outside the repo.** `zshrc` sources `~/.zshrc.local` last for
 machine-specific config; it's `chmod 600` and untracked. API tokens come from
-`~/.github-api-token` and `~/.anthropic-api-token`. Nothing sensitive belongs in
-this repo.
+`~/.github-api-token` and `~/.anthropic-api-token`. The git identity is in
+`~/.gitconfig.local` and the MCP servers' secrets and private addresses in
+`~/.mcp.env`. Nothing sensitive belongs in this repo.
+
+**A machine's role decides three things.** `~/.machine_role` (`personal` or
+`factory`, written by `install.sh`) picks the agent rules in `agents/roles/`,
+the shell file in `zsh/` that `zshrc` sources, and the `Brewfile.<role>` that
+`install.sh --packages` installs. Something every machine needs goes in the
+shared file (`zshrc`, `Brewfile`, `agents/shared.md`); anything else goes in the
+role's own. Every factory machine gets the whole factory setup.
 
 **Agent rules live in `agents/`,** symlinked to `~/.agents`: `shared.md` for
 every machine plus `roles/<role>.md` for this machine's role. Claude imports
-both live from `claude/CLAUDE.md`. Codex can't import files, so `install.sh`
-concatenates them into the untracked `agents/AGENTS.md`, which
-`~/.codex/AGENTS.md` links to; re-run `install.sh` after changing the rules or
-Codex keeps the old copy.
+both live from `claude/CLAUDE.md`. Codex, Pi and Hermes can't import files, so
+`install.sh` concatenates them into the untracked `agents/AGENTS.md`, which
+`~/.codex/AGENTS.md`, `~/.pi/agent/AGENTS.md` and `~/.hermes/SOUL.md` link to;
+re-run `install.sh` after changing the rules or those three keep the old copy.
+Hermes has no rules file of its own for every project, so the rules take the
+place of its `SOUL.md`.
+
+**MCP servers are generated, not linked.** `agents/mcp.json` is the one list;
+`agents/sync_mcp.py` writes it into each installed agent's own config, which
+the agent also rewrites itself. Add or change a server in `mcp.json` and run the
+script; a server added with an agent's own command exists for that agent only.
+For Hermes the script sets the whole server each run, which drops a tool
+selection made with `hermes mcp configure`.
 
 **`claude/` and `codex/` are live directories,** symlinked to `~/.claude` and
 `~/.codex`, so they fill with runtime state — sessions, auth, caches, databases.
@@ -35,9 +53,11 @@ tracked files are templates (`settings.json.example`, `config.toml.example`)
 that `install.sh` seeds on first install. Check the gitignore before adding
 anything under either directory.
 
-**Skills live in `agents/skills/`,** shared by every agent: Codex reads
-`~/.agents/skills` itself, and `claude/skills` is a tracked link to it. Codex
-keeps its own system skills in `~/.codex/skills`, so don't link that one.
+**Skills live in `agents/skills/`,** shared by every agent: Codex and Pi read
+`~/.agents/skills` themselves, `claude/skills` is a tracked link to it, and
+`install.sh` adds it to Hermes's `skills.external_dirs`. Codex and Hermes keep
+their own skills in `~/.codex/skills` and `~/.hermes/skills`, so don't link
+those.
 
 **Skills are tracked four different ways.** In-repo skills
 (`design-with-tailwind-plus`, `rails-architect`, `cloudflare-domain-setup`,
@@ -72,6 +92,9 @@ Reload after editing: `:source ~/.vimrc`, `source ~/.zshrc`,
 `tmux source-file ~/.tmux.conf` (or `prefix r`). vim plugins are vim-plug.
 
 ```bash
-brew bundle --file=~/.dotfiles/Brewfile              # install
-brew bundle dump --file=~/.dotfiles/Brewfile --force # snapshot what's installed
+./install.sh --packages                          # links, plus Brewfile and Brewfile.<role>
+brew bundle dump --file=/tmp/Brewfile.now        # snapshot what's installed, to compare by hand
+bash test_install.sh                             # the installer, in a throwaway home
+python3 agents/test_sync_mcp.py                  # the MCP sync
+python3 claude/hooks/test_rm_rf_guard.py         # the rm -rf guard
 ```
