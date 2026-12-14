@@ -4,9 +4,9 @@
       "command": "docker",
       "args": ["run", "-i", "--rm", "hashicorp/terraform-mcp-server"]
     },
-    "sosumi": {
-      "type": "http",
-      "url": "https://sosumi.ai/mcp"
+    "xcode": {
+      "command": "xcrun",
+      "args": ["mcpbridge"]
     },
     "grafana": {
       "command": "docker",
