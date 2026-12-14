@@ -73,11 +73,9 @@ git clone https://github.com/cloudflare/security-audit-skill agents/vendor/secur
 ln -s ../vendor/security-audit-skill/skills/security-audit agents/skills/security-audit
 ```
 
-`sosumi` and `agent-browser` are tracked single-file stubs refreshed
-from upstream:
+`agent-browser` is a tracked single-file stub refreshed from upstream:
 
 ```bash
-curl -o agents/skills/sosumi/SKILL.md https://sosumi.ai/SKILL.md
 curl -o agents/skills/agent-browser/SKILL.md https://raw.githubusercontent.com/vercel-labs/agent-browser/main/skills/agent-browser/SKILL.md
 ```
 
