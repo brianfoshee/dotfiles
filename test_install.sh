@@ -22,10 +22,13 @@ new_home() {
 }
 
 # Run the installer in that home. Arguments after the home go to install.sh.
+# PATH holds the system's programs and the home's stand-ins (see stub), never
+# the agents or Homebrew installed on this machine.
 run_install() {
     local home="$1"
     shift
-    (cd "$home" && HOME="$home" bash "$home/.dotfiles/install.sh" "$@") >"$home/install.log" 2>&1
+    (cd "$home" && HOME="$home" PATH="$home/stubs:/usr/bin:/bin" \
+        bash "$home/.dotfiles/install.sh" "$@") >"$home/install.log" 2>&1
 }
 
 ok() { echo "ok   $1"; }
@@ -79,11 +82,12 @@ test_existing_local_gitconfig_is_kept() {
         holds "$home/.gitconfig.local" "kept@example.com"
 }
 
-# A stand-in program on PATH that records how it was called.
+# A stand-in program on PATH that records how it was called. A third argument
+# is more shell for it to run, such as an answer to print.
 stub() {
-    local home="$1" name="$2"
+    local home="$1" name="$2" extra="${3:-}"
     mkdir -p "$home/stubs"
-    printf '#!/bin/bash\necho "%s $*" >>"%s/calls.log"\n' "$name" "$home" >"$home/stubs/$name"
+    printf '#!/bin/bash\necho "%s $*" >>"%s/calls.log"\n%s\n' "$name" "$home" "$extra" >"$home/stubs/$name"
     chmod +x "$home/stubs/$name"
 }
 
@@ -91,7 +95,7 @@ test_packages_are_left_alone_by_default() {
     local home
     home="$(new_home)"
     stub "$home" brew
-    (cd "$home" && HOME="$home" PATH="$home/stubs:$PATH" bash "$home/.dotfiles/install.sh") >"$home/install.log" 2>&1
+    run_install "$home"
     check "packages: a plain run installs none" test ! -e "$home/calls.log"
 }
 
@@ -100,8 +104,7 @@ test_packages_installs_the_shared_and_role_lists() {
     home="$(new_home)"
     stub "$home" brew
     mkdir -p "$home/.oh-my-zsh/themes"
-    (cd "$home" && HOME="$home" PATH="$home/stubs:$PATH" DOTFILES_ROLE=factory \
-        bash "$home/.dotfiles/install.sh" --packages) >"$home/install.log" 2>&1
+    DOTFILES_ROLE=factory run_install "$home" --packages
     check "packages: installs the shared list" \
         holds "$home/calls.log" "brew bundle --file=$home/.dotfiles/Brewfile"
     check "packages: installs the role's list" \
@@ -115,8 +118,7 @@ test_packages_gets_oh_my_zsh_when_missing() {
     home="$(new_home)"
     stub "$home" brew
     stub "$home" git
-    (cd "$home" && HOME="$home" PATH="$home/stubs:$PATH" \
-        bash "$home/.dotfiles/install.sh" --packages) >"$home/install.log" 2>&1
+    run_install "$home" --packages
     check "packages: clones oh-my-zsh into ~/.oh-my-zsh" \
         holds "$home/calls.log" "git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git $home/.oh-my-zsh"
 }
@@ -124,7 +126,7 @@ test_packages_gets_oh_my_zsh_when_missing() {
 test_packages_needs_homebrew() {
     local home status
     home="$(new_home)"
-    (cd "$home" && HOME="$home" PATH="/usr/bin:/bin" bash "$home/.dotfiles/install.sh" --packages) >"$home/install.log" 2>&1
+    run_install "$home" --packages
     status=$?
     check "packages: stops when Homebrew is missing" test "$status" -ne 0
     check "packages: says Homebrew is missing" holds "$home/install.log" "Homebrew is not installed"
@@ -139,6 +141,54 @@ test_unknown_option_is_refused() {
     check "options: nothing is linked" test ! -e "$home/.zshrc"
 }
 
+test_agents_not_installed_get_no_folders() {
+    local home
+    home="$(new_home)"
+    run_install "$home"
+    check "agents: no ~/.pi without Pi" test ! -e "$home/.pi"
+    check "agents: no ~/.hermes without Hermes" test ! -e "$home/.hermes"
+}
+
+test_pi_reads_the_shared_rules() {
+    local home
+    home="$(new_home)"
+    stub "$home" pi
+    run_install "$home"
+    check "pi: ~/.pi/agent/AGENTS.md links to the built rules" \
+        links_to "$home/.pi/agent/AGENTS.md" "$home/.dotfiles/agents/AGENTS.md"
+}
+
+test_hermes_reads_the_shared_rules_and_skills() {
+    local home
+    home="$(new_home)"
+    stub "$home" hermes '[ "$1 $2" = "config get" ] && echo "[]"'
+    run_install "$home"
+    check "hermes: ~/.hermes/SOUL.md links to the built rules" \
+        links_to "$home/.hermes/SOUL.md" "$home/.dotfiles/agents/AGENTS.md"
+    check "hermes: is told to read ~/.agents/skills" \
+        holds "$home/calls.log" 'hermes config set skills.external_dirs ["~/.agents/skills"]'
+}
+
+test_hermes_skills_setting_is_left_when_already_right() {
+    local home
+    home="$(new_home)"
+    stub "$home" hermes '[ "$1 $2" = "config get" ] && echo "  - ~/.agents/skills"'
+    run_install "$home"
+    check "hermes: an existing ~/.agents/skills entry is not set again" \
+        lacks "$home/calls.log" "config set"
+}
+
+test_hermes_other_skill_folders_are_not_overwritten() {
+    local home
+    home="$(new_home)"
+    stub "$home" hermes '[ "$1 $2" = "config get" ] && echo "  - /some/other/skills"'
+    run_install "$home"
+    check "hermes: a list of other folders is not replaced" \
+        lacks "$home/calls.log" "config set"
+    check "hermes: says to add the folder by hand" \
+        holds "$home/install.log" "add ~/.agents/skills to skills.external_dirs"
+}
+
 test_gitconfig_is_linked_and_seeded
 test_existing_gitconfig_becomes_the_local_file
 test_existing_local_gitconfig_is_kept
@@ -147,5 +197,10 @@ test_packages_installs_the_shared_and_role_lists
 test_packages_gets_oh_my_zsh_when_missing
 test_packages_needs_homebrew
 test_unknown_option_is_refused
+test_agents_not_installed_get_no_folders
+test_pi_reads_the_shared_rules
+test_hermes_reads_the_shared_rules_and_skills
+test_hermes_skills_setting_is_left_when_already_right
+test_hermes_other_skill_folders_are_not_overwritten
 
 exit $FAILED
