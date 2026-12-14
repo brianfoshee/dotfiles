@@ -1,7 +1,22 @@
 #!/bin/bash
 # Dotfiles installation script - creates symbolic links for all configuration files
+#
+#   ./install.sh              link the files (safe to re-run)
+#   ./install.sh --packages   also install the Homebrew packages for this
+#                             machine's role, and oh-my-zsh if it is missing
 
 set -e
+
+PACKAGES=0
+for arg in "$@"; do
+    case "$arg" in
+        --packages) PACKAGES=1 ;;
+        *)
+            echo "Unknown option '$arg'. The only option is --packages." >&2
+            exit 1
+            ;;
+    esac
+done
 
 DOTFILES_DIR="$HOME/.dotfiles"
 BACKUP_DIR="$HOME/.dotfiles_backup_$(date +%Y%m%d_%H%M%S)"
@@ -93,6 +108,22 @@ fi
 link_file "$ROLE_FILE" "$HOME/.agents/role.md"
 # The prompt and tmux bar read this to tell the factory box apart
 echo "$DOTFILES_ROLE" > "$HOME/.machine_role"
+
+# Packages come before the oh-my-zsh theme link below, which needs oh-my-zsh.
+if [ "$PACKAGES" = 1 ]; then
+    if ! command -v brew >/dev/null 2>&1; then
+        echo "Homebrew is not installed. Install it from https://brew.sh, then run this again." >&2
+        exit 1
+    fi
+    echo "Installing packages for every machine"
+    brew bundle --file="$DOTFILES_DIR/Brewfile"
+    echo "Installing packages for role $DOTFILES_ROLE"
+    brew bundle --file="$DOTFILES_DIR/Brewfile.$DOTFILES_ROLE"
+    if [ ! -d "$HOME/.oh-my-zsh" ]; then
+        echo "Installing oh-my-zsh"
+        git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
+    fi
+fi
 
 # Agents that can't import files (Codex) read one combined copy of the rules.
 # It is rebuilt here, so re-run install.sh after the rules change.

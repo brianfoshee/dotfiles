@@ -79,8 +79,73 @@ test_existing_local_gitconfig_is_kept() {
         holds "$home/.gitconfig.local" "kept@example.com"
 }
 
+# A stand-in program on PATH that records how it was called.
+stub() {
+    local home="$1" name="$2"
+    mkdir -p "$home/stubs"
+    printf '#!/bin/bash\necho "%s $*" >>"%s/calls.log"\n' "$name" "$home" >"$home/stubs/$name"
+    chmod +x "$home/stubs/$name"
+}
+
+test_packages_are_left_alone_by_default() {
+    local home
+    home="$(new_home)"
+    stub "$home" brew
+    (cd "$home" && HOME="$home" PATH="$home/stubs:$PATH" bash "$home/.dotfiles/install.sh") >"$home/install.log" 2>&1
+    check "packages: a plain run installs none" test ! -e "$home/calls.log"
+}
+
+test_packages_installs_the_shared_and_role_lists() {
+    local home
+    home="$(new_home)"
+    stub "$home" brew
+    mkdir -p "$home/.oh-my-zsh/themes"
+    (cd "$home" && HOME="$home" PATH="$home/stubs:$PATH" DOTFILES_ROLE=factory \
+        bash "$home/.dotfiles/install.sh" --packages) >"$home/install.log" 2>&1
+    check "packages: installs the shared list" \
+        holds "$home/calls.log" "brew bundle --file=$home/.dotfiles/Brewfile"
+    check "packages: installs the role's list" \
+        holds "$home/calls.log" "brew bundle --file=$home/.dotfiles/Brewfile.factory"
+    check "packages: leaves the other role's list alone" \
+        lacks "$home/calls.log" "Brewfile.personal"
+}
+
+test_packages_gets_oh_my_zsh_when_missing() {
+    local home
+    home="$(new_home)"
+    stub "$home" brew
+    stub "$home" git
+    (cd "$home" && HOME="$home" PATH="$home/stubs:$PATH" \
+        bash "$home/.dotfiles/install.sh" --packages) >"$home/install.log" 2>&1
+    check "packages: clones oh-my-zsh into ~/.oh-my-zsh" \
+        holds "$home/calls.log" "git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git $home/.oh-my-zsh"
+}
+
+test_packages_needs_homebrew() {
+    local home status
+    home="$(new_home)"
+    (cd "$home" && HOME="$home" PATH="/usr/bin:/bin" bash "$home/.dotfiles/install.sh" --packages) >"$home/install.log" 2>&1
+    status=$?
+    check "packages: stops when Homebrew is missing" test "$status" -ne 0
+    check "packages: says Homebrew is missing" holds "$home/install.log" "Homebrew is not installed"
+}
+
+test_unknown_option_is_refused() {
+    local home status
+    home="$(new_home)"
+    run_install "$home" --nonsense
+    status=$?
+    check "options: an unknown one stops the install" test "$status" -ne 0
+    check "options: nothing is linked" test ! -e "$home/.zshrc"
+}
+
 test_gitconfig_is_linked_and_seeded
 test_existing_gitconfig_becomes_the_local_file
 test_existing_local_gitconfig_is_kept
+test_packages_are_left_alone_by_default
+test_packages_installs_the_shared_and_role_lists
+test_packages_gets_oh_my_zsh_when_missing
+test_packages_needs_homebrew
+test_unknown_option_is_refused
 
 exit $FAILED
