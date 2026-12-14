@@ -141,6 +141,27 @@ test_unknown_option_is_refused() {
     check "options: nothing is linked" test ! -e "$home/.zshrc"
 }
 
+test_mise_config_is_linked() {
+    local home
+    home="$(new_home)"
+    run_install "$home"
+    check "mise: ~/.config/mise/config.toml links to the tracked file" \
+        links_to "$home/.config/mise/config.toml" "$home/.dotfiles/mise/config.toml"
+    check "mise: project .ruby-version files are read" \
+        holds "$home/.dotfiles/mise/config.toml" 'idiomatic_version_file_enable_tools = ["ruby"]'
+}
+
+test_packages_installs_the_mise_tools_after_linking() {
+    local home
+    home="$(new_home)"
+    stub "$home" brew
+    stub "$home" mise "[ -L \"$home/.config/mise/config.toml\" ] && echo 'mise saw its config' >>\"$home/calls.log\""
+    mkdir -p "$home/.oh-my-zsh/themes"
+    run_install "$home" --packages
+    check "mise: --packages runs mise install" holds "$home/calls.log" "mise install"
+    check "mise: its config is linked before it runs" holds "$home/calls.log" "mise saw its config"
+}
+
 test_agents_not_installed_get_no_folders() {
     local home
     home="$(new_home)"
@@ -197,6 +218,8 @@ test_packages_installs_the_shared_and_role_lists
 test_packages_gets_oh_my_zsh_when_missing
 test_packages_needs_homebrew
 test_unknown_option_is_refused
+test_mise_config_is_linked
+test_packages_installs_the_mise_tools_after_linking
 test_agents_not_installed_get_no_folders
 test_pi_reads_the_shared_rules
 test_hermes_reads_the_shared_rules_and_skills

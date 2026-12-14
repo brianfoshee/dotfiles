@@ -24,7 +24,8 @@ machine-specific config; it's `chmod 600` and untracked. API tokens come from
 
 **A machine's role decides three things.** `~/.machine_role` (`personal` or
 `factory`, written by `install.sh`) picks the agent rules in `agents/roles/`,
-the shell file in `zsh/` that `zshrc` sources, and the `Brewfile.<role>` that
+the shell file in `zsh/` that `zshrc` sources (a role with nothing of its own
+has none), and the `Brewfile.<role>` that
 `install.sh --packages` installs. Something every machine needs goes in the
 shared file (`zshrc`, `Brewfile`, `agents/shared.md`); anything else goes in the
 role's own. Every factory machine gets the whole factory setup.

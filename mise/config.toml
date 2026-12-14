@@ -1,0 +1,9 @@
+# mise installs Ruby. Linked to ~/.config/mise/config.toml by install.sh.
+
+[tools]
+# The Ruby used outside a project. A project's own .ruby-version wins inside it.
+ruby = "4"
+
+[settings]
+# Read a project's .ruby-version, which mise ignores unless told to
+idiomatic_version_file_enable_tools = ["ruby"]

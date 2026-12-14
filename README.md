@@ -4,7 +4,8 @@
 
 Every machine has a role: `personal` (Brian's own computers, the default) or
 `factory` (the always-on machines that run agents). The role picks the agent
-rules, the shell additions in `zsh/<role>.zsh` and the package list. Every
+rules, the shell additions in `zsh/<role>.zsh` (where the role has any) and the
+package list. Every
 factory machine gets the same setup, so any of them can take on any factory job.
 
 On a new computer, install [Homebrew](https://brew.sh), clone this repo to
@@ -15,8 +16,8 @@ cd ~/.dotfiles
 DOTFILES_ROLE=factory ./install.sh --packages   # or DOTFILES_ROLE=personal
 ```
 
-`--packages` installs `Brewfile` (every machine) and `Brewfile.<role>`, and
-oh-my-zsh if it is missing. Without it the script only makes links, which is
+`--packages` installs `Brewfile` (every machine) and `Brewfile.<role>`,
+oh-my-zsh if it is missing, and Ruby through mise (`mise/config.toml`). Without it the script only makes links, which is
 safe to re-run at any time. A later run without `DOTFILES_ROLE` keeps the role
 it recorded in `~/.machine_role`.
 
@@ -46,6 +47,7 @@ ln -s ~/.dotfiles/sqliterc ~/.sqliterc
 ln -s ~/.dotfiles/tmux.conf ~/.tmux.conf
 ln -s ~/.dotfiles/vimrc ~/.vimrc
 ln -s ~/.dotfiles/zshrc ~/.zshrc
+ln -s ~/.dotfiles/mise/config.toml ~/.config/mise/config.toml
 ln -s ~/.dotfiles/nofrils-dark.vim ~/.vim/colors/nofrils-dark.vim
 
 # Coding agent rules, Claude Code and Codex configuration

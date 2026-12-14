@@ -3,7 +3,8 @@
 #
 #   ./install.sh              link the files (safe to re-run)
 #   ./install.sh --packages   also install the Homebrew packages for this
-#                             machine's role, and oh-my-zsh if it is missing
+#                             machine's role, oh-my-zsh if it is missing, and
+#                             the Ruby that mise/config.toml names
 
 set -e
 
@@ -76,6 +77,7 @@ link_file "$DOTFILES_DIR/sqliterc" "$HOME/.sqliterc"
 link_file "$DOTFILES_DIR/tmux.conf" "$HOME/.tmux.conf"
 link_file "$DOTFILES_DIR/vimrc" "$HOME/.vimrc"
 link_file "$DOTFILES_DIR/zshrc" "$HOME/.zshrc"
+link_file "$DOTFILES_DIR/mise/config.toml" "$HOME/.config/mise/config.toml"
 
 # Git settings. The tracked file holds what every machine shares; the identity
 # stays in ~/.gitconfig.local. A ~/.gitconfig from before this split holds that
@@ -204,6 +206,12 @@ if [ -d "$HOME/.oh-my-zsh/themes" ]; then
     link_file "$DOTFILES_DIR/brianfoshee.zsh-theme" "$HOME/.oh-my-zsh/themes/brianfoshee.zsh-theme"
 else
     echo "Skipping oh-my-zsh theme (oh-my-zsh not installed)"
+fi
+
+# Last, so mise reads the config linked above.
+if [ "$PACKAGES" = 1 ]; then
+    echo "Installing the tools mise manages"
+    mise install
 fi
 
 echo
