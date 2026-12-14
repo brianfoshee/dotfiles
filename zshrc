@@ -84,6 +84,8 @@ export SAVEHIST=10000
 setopt HIST_IGNORE_ALL_DUPS HIST_EXPIRE_DUPS_FIRST HIST_IGNORE_SPACE HIST_REDUCE_BLANKS
 HISTORY_IGNORE='(ls|ll|la|l.|tns|tls|ta|gc|ga|pwd|exit|clear|clr|bg|fg|history)'
 
+export GOPATH=$HOME/Code
+export PATH="$HOME/Code/bin:$PATH"
 if command -v brew &>/dev/null; then
   export BREW_PREFIX="$(brew --prefix)"
   export HOMEBREW_CASK_OPTS="--appdir=/Applications"
@@ -100,8 +102,11 @@ bindkey '\e[B' history-beginning-search-forward
 # add uv binaries to path
 export PATH="$HOME/.local/bin:$PATH"
 
-# Config for this machine's role (personal or factory). install.sh writes the
-# role to ~/.machine_role.
+# add the oMLX programs to path
+export PATH="$PATH:$HOME/.omlx/bin"
+
+# Config for this machine's role (personal or factory), where the role has any.
+# install.sh writes the role to ~/.machine_role.
 role_rc="$HOME/.dotfiles/zsh/$(cat ~/.machine_role 2>/dev/null).zsh"
 [[ -s $role_rc ]] && source $role_rc
 unset role_rc

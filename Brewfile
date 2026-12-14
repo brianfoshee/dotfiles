@@ -5,9 +5,13 @@
 brew "gh"
 # Distributed revision control system
 brew "git"
+# Go programming language
+brew "go"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
-# Polyglot runtime manager; installs the Ruby each project pins
+# YAML parser, which building Ruby needs
+brew "libyaml"
+# Polyglot runtime manager; installs Ruby (see mise/config.toml)
 brew "mise"
 # Codex status line and TOML configuration
 brew "python"

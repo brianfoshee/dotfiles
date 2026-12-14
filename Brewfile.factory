@@ -9,8 +9,6 @@
 
 tap "hashicorp/tap"
 
-# Go, which builds the factory's own command-line tools
-brew "go"
 # Infrastructure as code; the factory's checks read Terraform plans
 brew "hashicorp/tap/terraform"
 # Image processing library the web app uses
