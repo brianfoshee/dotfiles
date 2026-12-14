@@ -62,6 +62,16 @@ link_file "$DOTFILES_DIR/tmux.conf" "$HOME/.tmux.conf"
 link_file "$DOTFILES_DIR/vimrc" "$HOME/.vimrc"
 link_file "$DOTFILES_DIR/zshrc" "$HOME/.zshrc"
 
+# Git settings. The tracked file holds what every machine shares; the identity
+# stays in ~/.gitconfig.local. A ~/.gitconfig from before this split holds that
+# identity, so it becomes the local file instead of going to the backup folder.
+if [ -f "$HOME/.gitconfig" ] && [ ! -L "$HOME/.gitconfig" ] && [ ! -e "$HOME/.gitconfig.local" ]; then
+    echo "Moving existing ~/.gitconfig to ~/.gitconfig.local"
+    mv "$HOME/.gitconfig" "$HOME/.gitconfig.local"
+fi
+link_file "$DOTFILES_DIR/gitconfig" "$HOME/.gitconfig"
+seed_file "$DOTFILES_DIR/gitconfig.local.example" "$HOME/.gitconfig.local"
+
 # Vim color scheme
 link_file "$DOTFILES_DIR/nofrils-dark.vim" "$HOME/.vim/colors/nofrils-dark.vim"
 

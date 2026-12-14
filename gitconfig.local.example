@@ -1,0 +1,15 @@
+# This machine's git identity. install.sh copies this to ~/.gitconfig.local on
+# first install; fill it in there. Nothing in that file is tracked.
+#
+# [user]
+# 	name = Your Name
+# 	email = you@example.com
+#
+# Sign commits with an SSH key:
+#
+# [user]
+# 	signingkey = ~/.ssh/<key>.pub
+# [commit]
+# 	gpgsign = true
+# [gpg]
+# 	format = ssh

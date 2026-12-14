@@ -1,0 +1,23 @@
+# Git settings shared by every machine. Who this machine commits as (name,
+# address, signing key) and any credential helper are different on each one, so
+# they live in ~/.gitconfig.local, which install.sh makes and git never tracks.
+[core]
+	excludesfile = ~/.gitignore_global
+[user]
+	# Refuse to guess an identity when ~/.gitconfig.local sets none
+	useConfigOnly = true
+[commit]
+	verbose = true
+[init]
+	defaultBranch = main
+[pull]
+	ff = only
+	rebase = true
+[pager]
+	branch = false
+[push]
+	autoSetupRemote = true
+[fetch]
+	prune = true
+[include]
+	path = ~/.gitconfig.local
