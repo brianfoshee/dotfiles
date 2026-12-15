@@ -5,8 +5,8 @@ oMLX has no metrics page of its own. This reads the two places that need no
 sign-in: the server's health page, and the totals it saves to
 ~/.omlx/stats.json about every five minutes while it is in use. Where
 ~/.omlx-api-token holds an oMLX API key, it also reads the status page for
-the live numbers: requests running and waiting, models loading, uptime and
-version. A sub key is enough for that page. Alloy picks
+the live numbers: requests running and waiting, the models loaded and
+loading, uptime and version. A sub key is enough for that page. Alloy picks
 the file up with the machine's other stats (alloy/machine.alloy). The job in
 launchd/omlx-stats.plist runs this once a minute.
 
@@ -122,6 +122,13 @@ def render(health, status, stats):
             'omlx_info{version="%s"} 1' % label(str(status["version"])),
         ]
     lines += gauges(status, LIVE)
+    loaded = status.get("loaded_models") or []
+    if loaded:
+        lines += [
+            "# HELP omlx_model_loaded 1 for each model loaded in memory.",
+            "# TYPE omlx_model_loaded gauge",
+        ]
+        lines += ['omlx_model_loaded{model="%s"} 1' % label(m) for m in sorted(loaded)]
     models = (stats or {}).get("per_model") or {}
     for key, name, help_text in TOTALS:
         rows = [

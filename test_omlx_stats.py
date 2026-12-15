@@ -44,6 +44,7 @@ STATUS = {
     "models_loading": 1,
     "active_requests": 2,
     "waiting_requests": 3,
+    "loaded_models": ["Qwen-8bit", 'odd"name'],
 }
 
 
@@ -71,6 +72,16 @@ class RenderTest(unittest.TestCase):
         self.assertIn("omlx_models_loading 1", lines)
         self.assertIn("omlx_requests_active 2", lines)
         self.assertIn("omlx_requests_waiting 3", lines)
+
+    def test_each_loaded_model_is_named(self):
+        lines = omlx_stats.render(HEALTH, STATUS, None).splitlines()
+        self.assertIn('omlx_model_loaded{model="Qwen-8bit"} 1', lines)
+        self.assertIn('omlx_model_loaded{model="odd\\"name"} 1', lines)
+        self.assertEqual(lines.count("# TYPE omlx_model_loaded gauge"), 1)
+
+    def test_with_no_model_loaded_none_is_named(self):
+        text = omlx_stats.render(HEALTH, dict(STATUS, loaded_models=[]), None)
+        self.assertNotIn("omlx_model_loaded", text)
 
     def test_without_the_status_page_the_live_numbers_are_left_out(self):
         text = omlx_stats.render(HEALTH, None, None)

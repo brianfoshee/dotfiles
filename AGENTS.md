@@ -38,8 +38,8 @@ in `launchd/omlx-stats.plist` runs `omlx_stats.py` once a minute: it reads
 oMLX's health page and `~/.omlx/stats.json`, neither of which needs a sign-in,
 and writes `~/.local/state/omlx-stats/omlx.prom` for Alloy to read. Where the
 untracked `~/.omlx-api-token` holds an oMLX API key (a sub key is enough), it
-also reads the status page for requests running and waiting, models loading,
-uptime and version.
+also reads the status page for requests running and waiting, which
+models are loaded or loading, uptime and version.
 
 **A machine's role decides three things.** `~/.machine_role` (`personal` or
 `factory`, written by `install.sh`) picks the agent rules in `agents/roles/`,
