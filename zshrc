@@ -43,10 +43,6 @@ if command -v mise &>/dev/null; then
   fi
 fi
 
-# for setting up git / pgp
-# https://gist.github.com/troyfontaine/18c9146295168ee9ca2b30c00bd1b41e
-export GPG_TTY=$(tty)
-
 # Aliases
 alias gs='git status -s'
 alias gsc='git switch -c' # new way to git checkout -b

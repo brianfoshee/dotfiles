@@ -28,14 +28,8 @@ brew "exiftool"
 brew "gmp"
 # Validating, recursive, caching DNS resolver
 brew "unbound"
-# GNU Transport Layer Security (TLS) Library
-brew "gnutls"
 # GNU database manager
 brew "gdbm"
-# X.509 and CMS library
-brew "libksba"
-# Passphrase entry dialog utilizing the Assuan protocol
-brew "pinentry"
 # Command-line, double-entry accounting tool
 brew "ledger"
 # YAML Parser
@@ -48,8 +42,6 @@ brew "nghttp2"
 brew "ninja"
 # Platform built on V8 to build network applications
 brew "node"
-# Pinentry for GPG on Mac
-brew "pinentry-mac"
 # Protocol buffers (Google's data interchange format)
 brew "protobuf"
 # GNU Portable THreads
