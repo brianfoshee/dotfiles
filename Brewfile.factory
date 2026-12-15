@@ -3,8 +3,8 @@
 # agents, building apps or serving models.
 #
 # Not here, because Homebrew is not how they install:
-#   - Claude Code: its native installer, so it lands at ~/.local/bin/claude
-#   - oMLX: its own download
+#   - Claude Code and oMLX: `install.sh --packages` downloads both, on every
+#     machine
 #   - Xcode: through the Xcodes app below
 
 tap "hashicorp/tap"

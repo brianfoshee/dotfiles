@@ -3,8 +3,9 @@
 #
 #   ./install.sh              link the files (safe to re-run)
 #   ./install.sh --packages   also install the Homebrew packages for this
-#                             machine's role, oh-my-zsh if it is missing, and
-#                             the Ruby that mise/config.toml names
+#                             machine's role, oh-my-zsh, Claude Code and oMLX
+#                             where they are missing, and the Ruby that
+#                             mise/config.toml names
 
 set -e
 
@@ -125,6 +126,13 @@ if [ "$PACKAGES" = 1 ]; then
         echo "Installing oh-my-zsh"
         git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
     fi
+    # Claude Code and oMLX come from their own downloads, not Homebrew.
+    # Claude Code's installer puts it at ~/.local/bin/claude, and it updates itself.
+    if [ ! -x "$HOME/.local/bin/claude" ]; then
+        echo "Installing Claude Code"
+        curl -fsSL https://claude.ai/install.sh | bash
+    fi
+    bash "$DOTFILES_DIR/install_omlx.sh"
 fi
 
 # Agents that can't import files (Codex) read one combined copy of the rules.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests for install.sh. Each test copies the tracked files into a throwaway
+# Tests for install.sh and install_omlx.sh. Each test copies the tracked files into a throwaway
 # home folder and runs the installer there, so nothing on this machine changes.
 #
 #   bash test_install.sh
@@ -18,6 +18,10 @@ new_home() {
     mkdir -p "$home/.dotfiles"
     (cd "$REPO" && git ls-files -z --cached --others --exclude-standard |
         tar -cf - --null -T - 2>/dev/null) | tar -xf - -C "$home/.dotfiles"
+    # No test reaches the network: curl is a stand-in, and oMLX counts as
+    # installed unless a test removes it.
+    stub "$home" curl
+    mkdir -p "$home/Applications/oMLX.app"
     echo "$home"
 }
 
@@ -27,8 +31,38 @@ new_home() {
 run_install() {
     local home="$1"
     shift
-    (cd "$home" && HOME="$home" PATH="$home/stubs:/usr/bin:/bin" \
+    (cd "$home" && HOME="$home" PATH="$home/stubs:/usr/bin:/bin" OMLX_APP_DIR="$home/Applications" \
         bash "$home/.dotfiles/install.sh" "$@") >"$home/install.log" 2>&1
+}
+
+# Run the oMLX downloader in that home, on the macOS version given.
+run_omlx() {
+    local home="$1" macos="$2"
+    stub "$home" sw_vers "echo $macos"
+    (cd "$home" && HOME="$home" PATH="$home/stubs:/usr/bin:/bin" OMLX_APP_DIR="$home/Applications" \
+        bash "$home/.dotfiles/install_omlx.sh") >"$home/omlx.log" 2>&1
+}
+
+# Stand-ins for what the oMLX downloader calls: a release list from GitHub, a
+# disk image that holds the app, and a signature by the team given.
+omlx_stubs() {
+    local home="$1" team="$2"
+    rm -rf "$home/Applications/oMLX.app"
+    cat >"$home/releases.json" <<'JSON'
+[
+  {"tag_name": "v0.9.0rc1", "assets": [
+    {"name": "oMLX-0.9.0rc1-macos26-27.dmg", "browser_download_url": "https://example.com/oMLX-0.9.0rc1-macos26-27.dmg"}]},
+  {"tag_name": "v0.8.5", "assets": [
+    {"name": "omlx-0.8.5-cp313.whl", "browser_download_url": "https://example.com/omlx-0.8.5-cp313.whl"},
+    {"name": "oMLX-0.8.5-macos15-sequoia.dmg", "browser_download_url": "https://example.com/oMLX-0.8.5-macos15-sequoia.dmg"},
+    {"name": "oMLX-0.8.5-macos26-27.dmg", "browser_download_url": "https://example.com/oMLX-0.8.5-macos26-27.dmg"}]},
+  {"tag_name": "v0.8.4", "assets": [
+    {"name": "oMLX-0.8.4-macos26-27.dmg", "browser_download_url": "https://example.com/oMLX-0.8.4-macos26-27.dmg"}]}
+]
+JSON
+    stub "$home" curl "case \"\$*\" in *api.github.com*) cat \"$home/releases.json\" ;; esac"
+    stub "$home" hdiutil "[ \"\$1\" = attach ] && mkdir -p \"\${@: -1}/oMLX.app\" && touch \"\${@: -1}/oMLX.app/from-the-image\"; true"
+    stub "$home" codesign "echo TeamIdentifier=$team >&2"
 }
 
 ok() { echo "ok   $1"; }
@@ -162,6 +196,81 @@ test_packages_installs_the_mise_tools_after_linking() {
     check "mise: its config is linked before it runs" holds "$home/calls.log" "mise saw its config"
 }
 
+test_packages_installs_claude_code_when_missing() {
+    local home
+    home="$(new_home)"
+    stub "$home" brew
+    stub "$home" mise
+    mkdir -p "$home/.oh-my-zsh/themes"
+    run_install "$home" --packages
+    check "claude code: its installer is fetched" \
+        holds "$home/calls.log" "curl -fsSL https://claude.ai/install.sh"
+}
+
+test_packages_leaves_an_installed_claude_code() {
+    local home
+    home="$(new_home)"
+    stub "$home" brew
+    stub "$home" mise
+    mkdir -p "$home/.oh-my-zsh/themes" "$home/.local/bin"
+    printf '#!/bin/bash\n' >"$home/.local/bin/claude"
+    chmod +x "$home/.local/bin/claude"
+    run_install "$home" --packages
+    check "claude code: an installed one is not fetched again" \
+        lacks "$home/calls.log" "claude.ai/install.sh"
+}
+
+test_omlx_is_left_alone_when_installed() {
+    local home
+    home="$(new_home)"
+    run_omlx "$home" 27.2.1
+    check "omlx: nothing is downloaded when the app is there" \
+        lacks "$home/omlx.log" "Downloading"
+}
+
+test_omlx_installs_the_newest_full_release_for_this_macos() {
+    local home
+    home="$(new_home)"
+    omlx_stubs "$home" PSK5Q5T46L
+    run_omlx "$home" 27.2.1
+    check "omlx: downloads the newest release that is not a test build" \
+        holds "$home/calls.log" "https://example.com/oMLX-0.8.5-macos26-27.dmg"
+    check "omlx: skips the release candidate" lacks "$home/calls.log" "0.9.0rc1-macos"
+    check "omlx: the app from the image lands in Applications" \
+        test -e "$home/Applications/oMLX.app/from-the-image"
+    check "omlx: the image is ejected" holds "$home/calls.log" "hdiutil detach"
+}
+
+test_omlx_picks_the_image_for_macos_15() {
+    local home
+    home="$(new_home)"
+    omlx_stubs "$home" PSK5Q5T46L
+    run_omlx "$home" 15.6
+    check "omlx: macOS 15 gets the Sequoia image" \
+        holds "$home/calls.log" "https://example.com/oMLX-0.8.5-macos15-sequoia.dmg"
+}
+
+test_omlx_refuses_an_app_signed_by_someone_else() {
+    local home status
+    home="$(new_home)"
+    omlx_stubs "$home" SOMEONEELSE
+    run_omlx "$home" 27.2.1
+    status=$?
+    check "omlx: stops on the wrong signer" test "$status" -ne 0
+    check "omlx: installs nothing" test ! -e "$home/Applications/oMLX.app"
+    check "omlx: says who signed it" holds "$home/omlx.log" "SOMEONEELSE"
+}
+
+test_omlx_refuses_a_macos_it_has_no_image_for() {
+    local home status
+    home="$(new_home)"
+    omlx_stubs "$home" PSK5Q5T46L
+    run_omlx "$home" 14.7
+    status=$?
+    check "omlx: stops on a macOS with no image" test "$status" -ne 0
+    check "omlx: downloads nothing for it" lacks "$home/calls.log" ".dmg"
+}
+
 test_agents_not_installed_get_no_folders() {
     local home
     home="$(new_home)"
@@ -220,6 +329,13 @@ test_packages_needs_homebrew
 test_unknown_option_is_refused
 test_mise_config_is_linked
 test_packages_installs_the_mise_tools_after_linking
+test_packages_installs_claude_code_when_missing
+test_packages_leaves_an_installed_claude_code
+test_omlx_is_left_alone_when_installed
+test_omlx_installs_the_newest_full_release_for_this_macos
+test_omlx_picks_the_image_for_macos_15
+test_omlx_refuses_an_app_signed_by_someone_else
+test_omlx_refuses_a_macos_it_has_no_image_for
 test_agents_not_installed_get_no_folders
 test_pi_reads_the_shared_rules
 test_hermes_reads_the_shared_rules_and_skills
