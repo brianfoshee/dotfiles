@@ -2,11 +2,6 @@
 # Refresh from a personal machine with the command in AGENTS.md.
 
 tap "cloudflare/cloudflare"
-tap "github/gh"
-tap "homebrew/bundle"
-tap "homebrew/cask"
-tap "homebrew/cask-drivers"
-tap "homebrew/core"
 tap "stripe/stripe-cli"
 # JPEG image codec that aids compression and decompression
 brew "jpeg-turbo"
