@@ -116,5 +116,4 @@ brew bundle dump --file=/tmp/Brewfile.now        # snapshot what's installed, to
 bash test_install.sh                             # the installer, in a throwaway home
 python3 agents/test_sync_mcp.py                  # the MCP sync
 python3 test_omlx_stats.py                       # the oMLX stats file
-python3 claude/hooks/test_rm_rf_guard.py         # the rm -rf guard
 ```
