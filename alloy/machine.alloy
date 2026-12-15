@@ -1,0 +1,29 @@
+// Sends this machine's CPU, memory, disk and network stats to Grafana.
+// Where they go is in remote.alloy, which is not tracked (see
+// remote.alloy.example).
+
+prometheus.exporter.unix "machine" {
+	// A Mac with no power record fails this one on every read.
+	disable_collectors = ["thermal"]
+}
+
+// The job name is the one Grafana's ready-made macOS dashboards look for.
+discovery.relabel "machine" {
+	targets = prometheus.exporter.unix.machine.targets
+
+	rule {
+		target_label = "instance"
+		replacement  = constants.hostname
+	}
+
+	rule {
+		target_label = "job"
+		replacement  = "integrations/macos-node"
+	}
+}
+
+prometheus.scrape "machine" {
+	targets         = discovery.relabel.machine.output
+	forward_to      = [prometheus.remote_write.grafana.receiver]
+	scrape_interval = "60s"
+}

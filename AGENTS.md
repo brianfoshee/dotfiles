@@ -28,6 +28,13 @@ machine-specific config; it's `chmod 600` and untracked. API tokens come from
 4:00 AM and logs to `~/Library/Logs/brew-upgrade.log`. Personal machines get
 no such job.
 
+**Factory machines send their stats to Grafana through Alloy.**
+`install.sh --packages` links `alloy/machine.alloy` into Alloy's folder
+(`$(brew --prefix)/etc/grafana-alloy`) and seeds `remote.alloy` there from
+`alloy/remote.alloy.example`. `remote.alloy` holds the write token, so it is
+never tracked. The service starts only once that file is filled in. Run
+`alloy fmt` on a changed `.alloy` file.
+
 **A machine's role decides three things.** `~/.machine_role` (`personal` or
 `factory`, written by `install.sh`) picks the agent rules in `agents/roles/`,
 the shell file in `zsh/` that `zshrc` sources, and the `Brewfile.<role>` that

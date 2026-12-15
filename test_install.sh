@@ -149,10 +149,7 @@ test_packages_installs_the_shared_and_role_lists() {
 
 test_packages_for_a_role_with_no_list_of_its_own() {
     local home status
-    home="$(new_home)"
-    stub "$home" brew
-    stub "$home" mise
-    mkdir -p "$home/.oh-my-zsh/themes"
+    home="$(packages_home)"
     DOTFILES_ROLE=factory run_install "$home" --packages
     status=$?
     check "packages: a role with no list still installs" test "$status" -eq 0
@@ -337,10 +334,7 @@ UPGRADE_JOB="Library/LaunchAgents/com.brianfoshee.brew-upgrade.plist"
 
 test_factory_gets_the_nightly_upgrade_job() {
     local home
-    home="$(new_home)"
-    stub "$home" brew
-    stub "$home" mise
-    mkdir -p "$home/.oh-my-zsh/themes"
+    home="$(packages_home)"
     DOTFILES_ROLE=factory run_install "$home" --packages
     check "upgrade job: a factory machine gets the job file" \
         plutil -lint -s "$home/$UPGRADE_JOB"
@@ -396,7 +390,59 @@ test_upgrade_stops_when_the_update_fails() {
     check "upgrade: and upgrades nothing" lacks "$home/calls.log" "brew upgrade"
 }
 
+# A home ready for --packages, with a stand-in Homebrew whose folder is
+# $home/brew.
+packages_home() {
+    local home
+    home="$(new_home)"
+    stub "$home" brew "[ \"\$1\" = --prefix ] && echo \"$home/brew\"; true"
+    stub "$home" mise
+    mkdir -p "$home/.oh-my-zsh/themes"
+    echo "$home"
+}
+
+test_factory_gets_the_stats_config_and_waits_for_the_address() {
+    local home alloy
+    home="$(packages_home)"
+    alloy="$home/brew/etc/grafana-alloy"
+    DOTFILES_ROLE=factory run_install "$home" --packages
+    check "stats: the tracked config is linked into Alloy's folder" \
+        links_to "$alloy/machine.alloy" "$home/.dotfiles/alloy/machine.alloy"
+    check "stats: remote.alloy is seeded from the example" \
+        cmp -s "$alloy/remote.alloy" "$home/.dotfiles/alloy/remote.alloy.example"
+    check "stats: remote.alloy is readable by its owner only" \
+        test "$(stat -f %Lp "$alloy/remote.alloy")" = 600
+    check "stats: the service waits until remote.alloy is filled in" \
+        lacks "$home/calls.log" "brew services"
+    check "stats: says what to fill in" holds "$home/install.log" "$alloy/remote.alloy"
+}
+
+test_factory_starts_the_stats_service_once_filled_in() {
+    local home alloy
+    home="$(packages_home)"
+    alloy="$home/brew/etc/grafana-alloy"
+    mkdir -p "$alloy"
+    echo 'prometheus.remote_write "grafana" { }' >"$alloy/remote.alloy"
+    DOTFILES_ROLE=factory run_install "$home" --packages
+    check "stats: a filled-in remote.alloy is kept" \
+        holds "$alloy/remote.alloy" 'prometheus.remote_write "grafana" { }'
+    check "stats: the service is started" \
+        holds "$home/calls.log" "brew services restart grafana-alloy"
+}
+
+test_personal_sends_no_stats() {
+    local home
+    home="$(packages_home)"
+    DOTFILES_ROLE=personal run_install "$home" --packages
+    check "stats: a personal machine gets no Alloy config" \
+        test ! -e "$home/brew/etc/grafana-alloy"
+    check "stats: and starts no service" lacks "$home/calls.log" "brew services"
+}
+
 test_gitconfig_is_linked_and_seeded
+test_factory_gets_the_stats_config_and_waits_for_the_address
+test_factory_starts_the_stats_service_once_filled_in
+test_personal_sends_no_stats
 test_factory_gets_the_nightly_upgrade_job
 test_personal_gets_no_upgrade_job
 test_plain_run_leaves_the_upgrade_job_alone

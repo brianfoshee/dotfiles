@@ -146,6 +146,19 @@ if [ "$PACKAGES" = 1 ]; then
         # Unload the copy from an earlier run, so the new file is the one loaded.
         launchctl bootout "gui/$(id -u)/com.brianfoshee.brew-upgrade" 2>/dev/null || true
         launchctl bootstrap "gui/$(id -u)" "$upgrade_job"
+
+        # A factory machine sends its CPU, memory and disk stats to Grafana
+        # through Alloy, which reads every .alloy file in its folder.
+        alloy_dir="$(brew --prefix)/etc/grafana-alloy"
+        link_file "$DOTFILES_DIR/alloy/machine.alloy" "$alloy_dir/machine.alloy"
+        seed_file "$DOTFILES_DIR/alloy/remote.alloy.example" "$alloy_dir/remote.alloy"
+        # remote.alloy holds the token that lets this machine write to Grafana.
+        chmod 600 "$alloy_dir/remote.alloy"
+        if grep -q GRAFANA_PUSH_ADDRESS "$alloy_dir/remote.alloy"; then
+            echo "Stats are not sent yet: fill in $alloy_dir/remote.alloy, then run this again."
+        else
+            brew services restart grafana-alloy
+        fi
     fi
 fi
 

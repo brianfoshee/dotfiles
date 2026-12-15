@@ -47,6 +47,8 @@ brew "vim"
 brew "vips"
 # Infrastructure as code
 brew "hashicorp/tap/terraform"
+# Sends a factory machine's stats to Grafana
+brew "grafana-alloy"
 
 # Claude desktop app
 cask "claude"
