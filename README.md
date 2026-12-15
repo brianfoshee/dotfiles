@@ -29,7 +29,9 @@ Grafana Alloy to send the machine's CPU, memory, disk and network stats to
 Grafana, with oMLX's numbers (`omlx_stats.py`, run once a minute by a second
 job). Alloy starts once `remote.alloy` in Alloy's folder
 (`$(brew --prefix)/etc/grafana-alloy`) holds the Grafana address, user number
-and write token: fill it in, then run `./install.sh --packages` again. Without it the script only makes links, which is
+and write token: fill it in, then run `./install.sh --packages` again. For
+oMLX's live numbers (requests running and waiting), put an oMLX API key in
+`~/.omlx-api-token`, `chmod 600`; a sub key is enough. Without it the script only makes links, which is
 safe to re-run at any time. A later run without `DOTFILES_ROLE` keeps the role
 it recorded in `~/.machine_role`.
 

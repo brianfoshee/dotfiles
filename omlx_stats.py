@@ -3,12 +3,16 @@
 
 oMLX has no metrics page of its own. This reads the two places that need no
 sign-in: the server's health page, and the totals it saves to
-~/.omlx/stats.json about every five minutes while it is in use. Alloy picks
+~/.omlx/stats.json about every five minutes while it is in use. Where
+~/.omlx-api-token holds an oMLX API key, it also reads the status page for
+the live numbers: requests running and waiting, models loading, uptime and
+version. A sub key is enough for that page. Alloy picks
 the file up with the machine's other stats (alloy/machine.alloy). The job in
 launchd/omlx-stats.plist runs this once a minute.
 
     OMLX_URL         the server's address (default http://127.0.0.1:8000)
     OMLX_HOME        oMLX's folder (default ~/.omlx)
+    OMLX_KEY_FILE    the file holding the API key (default ~/.omlx-api-token)
     OMLX_STATS_FILE  the file to write
                      (default ~/.local/state/omlx-stats/omlx.prom)
 """
@@ -37,6 +41,38 @@ POOL = [
 ]
 
 
+# The same for the status page's live numbers.
+LIVE = [
+    ("uptime_seconds", "omlx_uptime_seconds", "Seconds since the server started."),
+    ("models_loading", "omlx_models_loading", "Models being loaded now."),
+    ("active_requests", "omlx_requests_active", "Requests being answered now."),
+    ("waiting_requests", "omlx_requests_waiting", "Requests waiting their turn."),
+]
+
+
+def read_key(path):
+    """The API key in the file, or None when there is no such file."""
+    try:
+        with open(path) as handle:
+            return handle.read().strip() or None
+    except OSError:
+        return None
+
+
+def read_status(url, key):
+    """The status page as a dict, or None without a key the server accepts."""
+    if not key:
+        return None
+    request = urllib.request.Request(
+        url + "/api/status", headers={"Authorization": "Bearer " + key}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return json.load(response)
+    except (OSError, ValueError):
+        return None
+
+
 def read_health(url):
     """The health page as a dict, or None when the server gives no good answer."""
     try:
@@ -59,20 +95,33 @@ def label(value):
     return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
 
-def render(health, stats):
+def gauges(source, table):
+    lines = []
+    for key, name, help_text in table:
+        if key in source:
+            lines += [
+                "# HELP %s %s" % (name, help_text),
+                "# TYPE %s gauge" % name,
+                "%s %s" % (name, source[key]),
+            ]
+    return lines
+
+
+def render(health, status, stats):
     lines = [
         "# HELP omlx_up 1 when the oMLX server answers as healthy.",
         "# TYPE omlx_up gauge",
         "omlx_up %d" % (bool(health) and health.get("status") == "healthy"),
     ]
-    pool = (health or {}).get("engine_pool") or {}
-    for key, name, help_text in POOL:
-        if key in pool:
-            lines += [
-                "# HELP %s %s" % (name, help_text),
-                "# TYPE %s gauge" % name,
-                "%s %s" % (name, pool[key]),
-            ]
+    lines += gauges((health or {}).get("engine_pool") or {}, POOL)
+    status = status or {}
+    if "version" in status:
+        lines += [
+            "# HELP omlx_info The oMLX version running.",
+            "# TYPE omlx_info gauge",
+            'omlx_info{version="%s"} 1' % label(str(status["version"])),
+        ]
+    lines += gauges(status, LIVE)
     models = (stats or {}).get("per_model") or {}
     for key, name, help_text in TOTALS:
         rows = [
@@ -103,8 +152,9 @@ def main():
     target = os.environ.get(
         "OMLX_STATS_FILE", os.path.join(home, ".local/state/omlx-stats/omlx.prom")
     )
+    key = read_key(os.environ.get("OMLX_KEY_FILE", os.path.join(home, ".omlx-api-token")))
     stats = read_stats(os.path.join(omlx_home, "stats.json"))
-    write(target, render(read_health(url), stats))
+    write(target, render(read_health(url), read_status(url, key), stats))
 
 
 if __name__ == "__main__":

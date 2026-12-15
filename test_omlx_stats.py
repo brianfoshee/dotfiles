@@ -3,9 +3,11 @@
     python3 test_omlx_stats.py
 """
 
+import http.server
 import json
 import os
 import tempfile
+import threading
 import unittest
 
 import omlx_stats
@@ -35,9 +37,48 @@ STATS = {
 }
 
 
+STATUS = {
+    "status": "ok",
+    "version": "0.8.5",
+    "uptime_seconds": 3600.5,
+    "models_loading": 1,
+    "active_requests": 2,
+    "waiting_requests": 3,
+}
+
+
+class Page(http.server.BaseHTTPRequestHandler):
+    """A stand-in oMLX: /api/status answers only the key "good"."""
+
+    def do_GET(self):
+        if self.headers.get("Authorization") != "Bearer good":
+            self.send_response(401)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps(STATUS).encode())
+
+    def log_message(self, *args):
+        pass
+
+
 class RenderTest(unittest.TestCase):
+    def test_the_status_page_adds_the_live_numbers(self):
+        lines = omlx_stats.render(HEALTH, STATUS, None).splitlines()
+        self.assertIn('omlx_info{version="0.8.5"} 1', lines)
+        self.assertIn("omlx_uptime_seconds 3600.5", lines)
+        self.assertIn("omlx_models_loading 1", lines)
+        self.assertIn("omlx_requests_active 2", lines)
+        self.assertIn("omlx_requests_waiting 3", lines)
+
+    def test_without_the_status_page_the_live_numbers_are_left_out(self):
+        text = omlx_stats.render(HEALTH, None, None)
+        self.assertNotIn("omlx_requests_active", text)
+        self.assertNotIn("omlx_info", text)
+
     def test_a_healthy_server_reports_up_and_its_memory(self):
-        lines = omlx_stats.render(HEALTH, None).splitlines()
+        lines = omlx_stats.render(HEALTH, None, None).splitlines()
         self.assertIn("omlx_up 1", lines)
         self.assertIn("omlx_models 5", lines)
         self.assertIn("omlx_models_loaded 1", lines)
@@ -45,16 +86,16 @@ class RenderTest(unittest.TestCase):
         self.assertIn("omlx_memory_ceiling_bytes 47590157460", lines)
 
     def test_a_server_that_does_not_answer_reports_down(self):
-        lines = omlx_stats.render(None, None).splitlines()
+        lines = omlx_stats.render(None, None, None).splitlines()
         self.assertIn("omlx_up 0", lines)
         self.assertFalse([line for line in lines if line.startswith("omlx_models")])
 
     def test_a_server_still_loading_reports_down(self):
-        lines = omlx_stats.render({"status": "loading"}, None).splitlines()
+        lines = omlx_stats.render({"status": "loading"}, None, None).splitlines()
         self.assertIn("omlx_up 0", lines)
 
     def test_saved_totals_are_reported_for_each_model(self):
-        lines = omlx_stats.render(None, STATS).splitlines()
+        lines = omlx_stats.render(None, None, STATS).splitlines()
         self.assertIn('omlx_requests_total{model="Qwen-8bit"} 12', lines)
         self.assertIn('omlx_prompt_tokens_total{model="Qwen-8bit"} 1000', lines)
         self.assertIn('omlx_completion_tokens_total{model="Qwen-8bit"} 200', lines)
@@ -64,14 +105,14 @@ class RenderTest(unittest.TestCase):
 
     def test_each_metric_is_typed_once(self):
         stats = {"per_model": {"a": STATS["per_model"]["Qwen-8bit"], "b": {"requests": 1}}}
-        lines = omlx_stats.render(HEALTH, stats).splitlines()
+        lines = omlx_stats.render(HEALTH, None, stats).splitlines()
         types = [line for line in lines if line.startswith("# TYPE omlx_requests_total")]
         self.assertEqual(types, ["# TYPE omlx_requests_total counter"])
         self.assertIn('omlx_requests_total{model="b"} 1', lines)
 
     def test_a_model_name_with_quotes_is_escaped(self):
         stats = {"per_model": {'odd"name\\x': {"requests": 1}}}
-        lines = omlx_stats.render(None, stats).splitlines()
+        lines = omlx_stats.render(None, None, stats).splitlines()
         self.assertIn('omlx_requests_total{model="odd\\"name\\\\x"} 1', lines)
 
 
@@ -94,6 +135,26 @@ class ReadAndWriteTest(unittest.TestCase):
     def test_a_server_that_is_not_there_reads_as_nothing(self):
         # Port 9 on this machine: nothing listens there.
         self.assertIsNone(omlx_stats.read_health("http://127.0.0.1:9"))
+
+    def test_the_key_is_read_from_its_file_without_the_line_end(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIsNone(omlx_stats.read_key(os.path.join(folder, "none")))
+            path = os.path.join(folder, "key")
+            with open(path, "w") as handle:
+                handle.write("good\n")
+            self.assertEqual(omlx_stats.read_key(path), "good")
+
+    def test_the_status_page_is_read_with_the_key(self):
+        server = http.server.HTTPServer(("127.0.0.1", 0), Page)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = "http://127.0.0.1:%d" % server.server_port
+        try:
+            self.assertEqual(omlx_stats.read_status(url, "good"), STATUS)
+            self.assertIsNone(omlx_stats.read_status(url, "wrong"))
+            self.assertIsNone(omlx_stats.read_status(url, None))
+        finally:
+            server.shutdown()
+            server.server_close()
 
     def test_the_file_is_written_whole_and_leaves_nothing_else(self):
         with tempfile.TemporaryDirectory() as folder:
