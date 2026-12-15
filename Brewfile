@@ -17,6 +17,8 @@ brew "mise"
 brew "python"
 # Search tool like grep and The Silver Searcher
 brew "ripgrep"
+# Rust compiler. Ruby is built with its YJIT speed-up only when this is present
+brew "rust"
 # Terminal multiplexer
 brew "tmux"
 # Vi 'workalike' with many additional features
