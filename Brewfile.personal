@@ -2,14 +2,11 @@
 # Refresh from a personal machine with the command in AGENTS.md.
 
 tap "cloudflare/cloudflare"
-tap "crunchydata/brew"
 tap "github/gh"
-tap "heroku/brew"
 tap "homebrew/bundle"
 tap "homebrew/cask"
 tap "homebrew/cask-drivers"
 tap "homebrew/core"
-tap "puma/puma"
 tap "stripe/stripe-cli"
 # Search tool like grep, but optimized for programmers
 brew "ack"
@@ -17,20 +14,12 @@ brew "ack"
 brew "jpeg-turbo"
 # General-purpose data compression with high compression ratio
 brew "xz"
-# B2 Cloud Storage Command-Line Tools
-brew "b2-tools"
-# Parser generator
-brew "bison"
 # Core application library for C
 brew "glib"
 # Cross-platform make
 brew "cmake"
 # USB programmer
 brew "dfu-util"
-# Convert text between DOS, UNIX, and Mac formats
-brew "dos2unix"
-# Command-line tool to interact with exercism.io
-brew "exercism"
 # Read, write, modify, and display EXIF data on the command-line
 brew "exif"
 # Perl lib for reading and writing EXIF metadata
@@ -43,28 +32,14 @@ brew "unbound"
 brew "gnutls"
 # GNU database manager
 brew "gdbm"
-# Git extension for versioning large files
-brew "git-lfs"
 # X.509 and CMS library
 brew "libksba"
 # Passphrase entry dialog utilizing the Assuan protocol
 brew "pinentry"
-# GNU Pretty Good Privacy (PGP) package
-brew "gnupg"
-# Command-line interface to libgphoto2
-brew "gphoto2"
-# Configurable static site generator
-brew "hugo"
-# Database of common MIME types
-brew "shared-mime-info"
 # Command-line, double-entry accounting tool
 brew "ledger"
-# Library that provides automatic proxy configuration management
-brew "libproxy"
 # YAML Parser
 brew "libyaml"
-# Text-based web browser
-brew "lynx"
 # Mac App Store command-line interface
 brew "mas"
 # HTTP/2 C Library
@@ -97,22 +72,12 @@ brew "watch"
 brew "watchman"
 # Internet file retriever
 brew "wget"
-# PDF viewer
-brew "xpdf", link: false
-# JavaScript package manager
-brew "yarn"
 # Feature-rich command-line audio/video downloader
 brew "yt-dlp"
 # UNIX shell (command interpreter)
 brew "zsh"
 # Cloudflare Tunnel
 brew "cloudflare/cloudflare/cloudflared"
-# CLI for Crunchy Bridge
-brew "crunchydata/brew/cb"
-# Everything you need to get started with Heroku
-brew "heroku/brew/heroku"
-# A tool to manage rack apps in development with puma
-brew "puma/puma/puma-dev"
 # Stripe CLI utility
 brew "stripe/stripe-cli/stripe"
 # Electronics prototyping platform
@@ -123,16 +88,10 @@ cask "backblaze"
 cask "carbon-copy-cloner"
 # Automated testing of webapps for Google Chrome
 cask "chromedriver"
-# App to build and share containerised applications and microservices
-cask "docker"
-# Control your Elgato key lights
-cask "elgato-control-center"
 # Web browser
 cask "google-chrome"
 # Free and open-source RSS reader
 cask "netnewswire"
-# App wrapper for Postgres
-cask "postgres-unofficial"
 # Batch image processor
 cask "retrobatch"
 # Tool that provides consistent, highly configurable symbols for apps
