@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests for install.sh and install_omlx.sh. Each test copies the tracked files into a throwaway
+# Tests for install.sh, install_omlx.sh and brew_upgrade.sh. Each test copies the tracked files into a throwaway
 # home folder and runs the installer there, so nothing on this machine changes.
 #
 #   bash test_install.sh
@@ -22,6 +22,8 @@ new_home() {
     # installed unless a test removes it.
     stub "$home" curl
     mkdir -p "$home/Applications/oMLX.app"
+    # No test loads a job on this machine: launchctl is a stand-in too.
+    stub "$home" launchctl
     echo "$home"
 }
 
@@ -331,7 +333,75 @@ test_hermes_other_skill_folders_are_not_overwritten() {
         holds "$home/install.log" "add ~/.agents/skills to skills.external_dirs"
 }
 
+UPGRADE_JOB="Library/LaunchAgents/com.brianfoshee.brew-upgrade.plist"
+
+test_factory_gets_the_nightly_upgrade_job() {
+    local home
+    home="$(new_home)"
+    stub "$home" brew
+    stub "$home" mise
+    mkdir -p "$home/.oh-my-zsh/themes"
+    DOTFILES_ROLE=factory run_install "$home" --packages
+    check "upgrade job: a factory machine gets the job file" \
+        plutil -lint -s "$home/$UPGRADE_JOB"
+    check "upgrade job: it runs the upgrade script in this home" \
+        holds "$home/$UPGRADE_JOB" "<string>$home/.dotfiles/brew_upgrade.sh</string>"
+    check "upgrade job: it logs in this home" \
+        holds "$home/$UPGRADE_JOB" "<string>$home/Library/Logs/brew-upgrade.log</string>"
+    check "upgrade job: the job is loaded" \
+        holds "$home/calls.log" "launchctl bootstrap gui/$(id -u) $home/$UPGRADE_JOB"
+}
+
+test_personal_gets_no_upgrade_job() {
+    local home
+    home="$(new_home)"
+    stub "$home" brew
+    stub "$home" mise
+    mkdir -p "$home/.oh-my-zsh/themes"
+    DOTFILES_ROLE=personal run_install "$home" --packages
+    check "upgrade job: a personal machine gets no job file" test ! -e "$home/$UPGRADE_JOB"
+    check "upgrade job: and loads nothing" lacks "$home/calls.log" "launchctl"
+}
+
+test_plain_run_leaves_the_upgrade_job_alone() {
+    local home
+    home="$(new_home)"
+    DOTFILES_ROLE=factory run_install "$home"
+    check "upgrade job: a plain run writes no job file" test ! -e "$home/$UPGRADE_JOB"
+}
+
+# Run the upgrade script in that home.
+run_upgrade() {
+    local home="$1"
+    (cd "$home" && HOME="$home" PATH="$home/stubs:/usr/bin:/bin" \
+        bash "$home/.dotfiles/brew_upgrade.sh") >"$home/upgrade.log" 2>&1
+}
+
+test_upgrade_updates_upgrades_and_cleans_up() {
+    local home
+    home="$(new_home)"
+    stub "$home" brew
+    run_upgrade "$home"
+    check "upgrade: updates, upgrades, then cleans up" \
+        test "$(tr '\n' ',' <"$home/calls.log")" = "brew update,brew upgrade,brew cleanup,"
+}
+
+test_upgrade_stops_when_the_update_fails() {
+    local home status
+    home="$(new_home)"
+    stub "$home" brew '[ "$1" != update ]'
+    run_upgrade "$home"
+    status=$?
+    check "upgrade: fails when the update fails" test "$status" -ne 0
+    check "upgrade: and upgrades nothing" lacks "$home/calls.log" "brew upgrade"
+}
+
 test_gitconfig_is_linked_and_seeded
+test_factory_gets_the_nightly_upgrade_job
+test_personal_gets_no_upgrade_job
+test_plain_run_leaves_the_upgrade_job_alone
+test_upgrade_updates_upgrades_and_cleans_up
+test_upgrade_stops_when_the_update_fails
 test_existing_gitconfig_becomes_the_local_file
 test_existing_local_gitconfig_is_kept
 test_packages_are_left_alone_by_default

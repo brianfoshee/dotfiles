@@ -22,6 +22,12 @@ machine-specific config; it's `chmod 600` and untracked. API tokens come from
 `~/.gitconfig.local` and the MCP servers' secrets and private addresses in
 `~/.mcp.env`. Nothing sensitive belongs in this repo.
 
+**Factory machines upgrade their Homebrew packages every night.**
+`install.sh --packages` copies `launchd/brew-upgrade.plist` into
+`~/Library/LaunchAgents` and loads it; the job runs `brew_upgrade.sh` at
+4:00 AM and logs to `~/Library/Logs/brew-upgrade.log`. Personal machines get
+no such job.
+
 **A machine's role decides three things.** `~/.machine_role` (`personal` or
 `factory`, written by `install.sh`) picks the agent rules in `agents/roles/`,
 the shell file in `zsh/` that `zshrc` sources, and the `Brewfile.<role>` that

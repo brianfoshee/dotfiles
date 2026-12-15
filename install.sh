@@ -4,8 +4,9 @@
 #   ./install.sh              link the files (safe to re-run)
 #   ./install.sh --packages   also install the Homebrew packages (Brewfile,
 #                             plus the role's own list if it has one), oh-my-zsh, Claude Code and oMLX
-#                             where they are missing, and the Ruby that
-#                             mise/config.toml names
+#                             where they are missing, the Ruby that
+#                             mise/config.toml names, and on a factory
+#                             machine the nightly Homebrew upgrade job
 
 set -e
 
@@ -136,6 +137,16 @@ if [ "$PACKAGES" = 1 ]; then
         curl -fsSL https://claude.ai/install.sh | bash
     fi
     bash "$DOTFILES_DIR/install_omlx.sh"
+    # No one is at a factory machine to upgrade its packages, so a nightly job does.
+    if [ "$DOTFILES_ROLE" = factory ]; then
+        upgrade_job="$HOME/Library/LaunchAgents/com.brianfoshee.brew-upgrade.plist"
+        echo "Installing the nightly Homebrew upgrade job"
+        mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+        sed "s|__HOME__|$HOME|g" "$DOTFILES_DIR/launchd/brew-upgrade.plist" > "$upgrade_job"
+        # Unload the copy from an earlier run, so the new file is the one loaded.
+        launchctl bootout "gui/$(id -u)/com.brianfoshee.brew-upgrade" 2>/dev/null || true
+        launchctl bootstrap "gui/$(id -u)" "$upgrade_job"
+    fi
 fi
 
 # Agents that can't import files (Codex) read one combined copy of the rules.

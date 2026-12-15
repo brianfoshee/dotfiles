@@ -22,7 +22,9 @@ plus `Brewfile.personal` on a personal one, and
 Ruby through mise (`mise/config.toml`). It also downloads what Homebrew does
 not carry, where it is missing: oh-my-zsh, Claude Code (its own installer) and
 the oMLX app (`install_omlx.sh`, from the project's GitHub releases, checked
-against its developer's signature). Without it the script only makes links, which is
+against its developer's signature). On a factory machine it also loads a job
+that upgrades every Homebrew package each night at 4:00 AM
+(`brew_upgrade.sh`, log in `~/Library/Logs/brew-upgrade.log`). Without it the script only makes links, which is
 safe to re-run at any time. A later run without `DOTFILES_ROLE` keeps the role
 it recorded in `~/.machine_role`.
 
