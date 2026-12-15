@@ -21,7 +21,6 @@ ln -s ~/.dotfiles/claude ~/.claude
   - Cleanup period (180 days - chat transcripts older than this are auto-removed)
   - Vim editor mode and fullscreen TUI
   - A `permissions.deny` list as a safety net under `auto` mode (blocks reading secret files, Rails credentials commands, and `rm -rf` on `/` or `~`)
-  - A `PreToolUse` hook, `hooks/rm_rf_guard.py`, that blocks `rm -rf` on any absolute or `~` path outside Claude Code's scratchpads in `/private/tmp/claude-<uid>/`
 
   The live `settings.json` is **not** tracked in git — Claude Code rewrites it at runtime (embedding transient state like survey timestamps), so it's `.gitignore`d to avoid churn. The tracked template is **`settings.json.example`**.
 
