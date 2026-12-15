@@ -9,7 +9,6 @@ import os
 import tempfile
 import threading
 import unittest
-import unittest.mock
 
 import omlx_stats
 
@@ -137,25 +136,13 @@ class ReadAndWriteTest(unittest.TestCase):
         # Port 9 on this machine: nothing listens there.
         self.assertIsNone(omlx_stats.read_health("http://127.0.0.1:9"))
 
-    def test_main_takes_the_key_from_the_environment(self):
-        server = http.server.HTTPServer(("127.0.0.1", 0), Page)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+    def test_the_key_is_read_from_its_file_without_the_line_end(self):
         with tempfile.TemporaryDirectory() as folder:
-            target = os.path.join(folder, "omlx.prom")
-            settings = {
-                "OMLX_URL": "http://127.0.0.1:%d" % server.server_port,
-                "OMLX_HOME": folder,
-                "OMLX_STATS_FILE": target,
-                "OMLX_API_KEY": "good",
-            }
-            try:
-                with unittest.mock.patch.dict(os.environ, settings):
-                    omlx_stats.main()
-            finally:
-                server.shutdown()
-                server.server_close()
-            with open(target) as handle:
-                self.assertIn("omlx_requests_waiting 3", handle.read().splitlines())
+            self.assertIsNone(omlx_stats.read_key(os.path.join(folder, "none")))
+            path = os.path.join(folder, "key")
+            with open(path, "w") as handle:
+                handle.write("good\n")
+            self.assertEqual(omlx_stats.read_key(path), "good")
 
     def test_the_status_page_is_read_with_the_key(self):
         server = http.server.HTTPServer(("127.0.0.1", 0), Page)

@@ -37,8 +37,7 @@ never tracked. The service starts only once that file is filled in. Run
 in `launchd/omlx-stats.plist` runs `omlx_stats.py` once a minute: it reads
 oMLX's health page and `~/.omlx/stats.json`, neither of which needs a sign-in,
 and writes `~/.local/state/omlx-stats/omlx.prom` for Alloy to read. Where the
-untracked `~/.zshrc.local` exports `OMLX_API_KEY` (a sub key is enough), the
-job passes it on and the script
+untracked `~/.omlx-api-token` holds an oMLX API key (a sub key is enough), it
 also reads the status page for requests running and waiting, models loading,
 uptime and version.
 

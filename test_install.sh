@@ -436,17 +436,8 @@ test_factory_gets_the_omlx_stats_job() {
     job="$home/Library/LaunchAgents/com.brianfoshee.omlx-stats.plist"
     DOTFILES_ROLE=factory run_install "$home" --packages
     check "omlx stats: a factory machine gets the job file" plutil -lint -s "$job"
-    # Run the job's own command, with a script that records what it was given.
-    echo 'export OMLX_API_KEY=from-zshrc-local' >"$home/.zshrc.local"
-    printf 'import os\nopen(os.path.expanduser("~/ran"), "w").write(os.environ.get("OMLX_API_KEY", "none"))\n' \
-        >"$home/.dotfiles/omlx_stats.py"
-    HOME="$home" /bin/zsh -c "$(plutil -extract ProgramArguments.2 raw "$job")"
-    check "omlx stats: the job runs the script with the key from ~/.zshrc.local" \
-        test "$(cat "$home/ran" 2>/dev/null)" = from-zshrc-local
-    rm "$home/.zshrc.local" "$home/ran"
-    HOME="$home" /bin/zsh -c "$(plutil -extract ProgramArguments.2 raw "$job")"
-    check "omlx stats: and still runs it on a machine with no ~/.zshrc.local" \
-        test "$(cat "$home/ran" 2>/dev/null)" = none
+    check "omlx stats: it runs the script in this home" \
+        holds "$job" "<string>$home/.dotfiles/omlx_stats.py</string>"
     check "omlx stats: the job is loaded" \
         holds "$home/calls.log" "launchctl bootstrap gui/$(id -u) $job"
     check "omlx stats: the folder Alloy reads is there" \
