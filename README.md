@@ -26,7 +26,8 @@ against its developer's signature). On a factory machine it also loads a job
 that upgrades every Homebrew package each night at 4:00 AM
 (`brew_upgrade.sh`, log in `~/Library/Logs/brew-upgrade.log`), and sets up
 Grafana Alloy to send the machine's CPU, memory, disk and network stats to
-Grafana. Alloy starts once `remote.alloy` in Alloy's folder
+Grafana, with oMLX's numbers (`omlx_stats.py`, run once a minute by a second
+job). Alloy starts once `remote.alloy` in Alloy's folder
 (`$(brew --prefix)/etc/grafana-alloy`) holds the Grafana address, user number
 and write token: fill it in, then run `./install.sh --packages` again. Without it the script only makes links, which is
 safe to re-run at any time. A later run without `DOTFILES_ROLE` keeps the role

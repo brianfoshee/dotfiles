@@ -430,6 +430,20 @@ test_factory_starts_the_stats_service_once_filled_in() {
         holds "$home/calls.log" "brew services restart grafana-alloy"
 }
 
+test_factory_gets_the_omlx_stats_job() {
+    local home job
+    home="$(packages_home)"
+    job="$home/Library/LaunchAgents/com.brianfoshee.omlx-stats.plist"
+    DOTFILES_ROLE=factory run_install "$home" --packages
+    check "omlx stats: a factory machine gets the job file" plutil -lint -s "$job"
+    check "omlx stats: it runs the script in this home" \
+        holds "$job" "<string>$home/.dotfiles/omlx_stats.py</string>"
+    check "omlx stats: the job is loaded" \
+        holds "$home/calls.log" "launchctl bootstrap gui/$(id -u) $job"
+    check "omlx stats: the folder Alloy reads is there" \
+        test -d "$home/.local/state/omlx-stats"
+}
+
 test_personal_sends_no_stats() {
     local home
     home="$(packages_home)"
@@ -437,12 +451,14 @@ test_personal_sends_no_stats() {
     check "stats: a personal machine gets no Alloy config" \
         test ! -e "$home/brew/etc/grafana-alloy"
     check "stats: and starts no service" lacks "$home/calls.log" "brew services"
+    check "stats: and gets no jobs" test ! -e "$home/Library/LaunchAgents"
 }
 
 test_gitconfig_is_linked_and_seeded
 test_factory_gets_the_stats_config_and_waits_for_the_address
 test_factory_starts_the_stats_service_once_filled_in
 test_personal_sends_no_stats
+test_factory_gets_the_omlx_stats_job
 test_factory_gets_the_nightly_upgrade_job
 test_personal_gets_no_upgrade_job
 test_plain_run_leaves_the_upgrade_job_alone

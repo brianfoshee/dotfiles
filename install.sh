@@ -66,6 +66,19 @@ seed_file() {
     fi
 }
 
+# Install launchd/<name>.plist as this user's job com.brianfoshee.<name>, with
+# this home folder filled in, and load it.
+load_job() {
+    local label="com.brianfoshee.$1"
+    local job="$HOME/Library/LaunchAgents/$label.plist"
+
+    mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+    sed "s|__HOME__|$HOME|g" "$DOTFILES_DIR/launchd/$1.plist" > "$job"
+    # Unload the copy from an earlier run, so the new file is the one loaded.
+    launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$job"
+}
+
 echo "Installing dotfiles from $DOTFILES_DIR"
 echo
 
@@ -137,15 +150,16 @@ if [ "$PACKAGES" = 1 ]; then
         curl -fsSL https://claude.ai/install.sh | bash
     fi
     bash "$DOTFILES_DIR/install_omlx.sh"
-    # No one is at a factory machine to upgrade its packages, so a nightly job does.
     if [ "$DOTFILES_ROLE" = factory ]; then
-        upgrade_job="$HOME/Library/LaunchAgents/com.brianfoshee.brew-upgrade.plist"
+        # No one is at a factory machine to upgrade its packages, so a nightly job does.
         echo "Installing the nightly Homebrew upgrade job"
-        mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
-        sed "s|__HOME__|$HOME|g" "$DOTFILES_DIR/launchd/brew-upgrade.plist" > "$upgrade_job"
-        # Unload the copy from an earlier run, so the new file is the one loaded.
-        launchctl bootout "gui/$(id -u)/com.brianfoshee.brew-upgrade" 2>/dev/null || true
-        launchctl bootstrap "gui/$(id -u)" "$upgrade_job"
+        load_job brew-upgrade
+
+        # oMLX has no metrics page, so a job writes its numbers to a file each
+        # minute for Alloy to read.
+        echo "Installing the oMLX stats job"
+        mkdir -p "$HOME/.local/state/omlx-stats"
+        load_job omlx-stats
 
         # A factory machine sends its CPU, memory and disk stats to Grafana
         # through Alloy, which reads every .alloy file in its folder.

@@ -33,7 +33,10 @@ no such job.
 (`$(brew --prefix)/etc/grafana-alloy`) and seeds `remote.alloy` there from
 `alloy/remote.alloy.example`. `remote.alloy` holds the write token, so it is
 never tracked. The service starts only once that file is filled in. Run
-`alloy fmt` on a changed `.alloy` file.
+`alloy fmt` on a changed `.alloy` file. oMLX has no metrics page, so the job
+in `launchd/omlx-stats.plist` runs `omlx_stats.py` once a minute: it reads
+oMLX's health page and `~/.omlx/stats.json`, neither of which needs a sign-in,
+and writes `~/.local/state/omlx-stats/omlx.prom` for Alloy to read.
 
 **A machine's role decides three things.** `~/.machine_role` (`personal` or
 `factory`, written by `install.sh`) picks the agent rules in `agents/roles/`,
@@ -109,5 +112,6 @@ Reload after editing: `:source ~/.vimrc`, `source ~/.zshrc`,
 brew bundle dump --file=/tmp/Brewfile.now        # snapshot what's installed, to compare by hand
 bash test_install.sh                             # the installer, in a throwaway home
 python3 agents/test_sync_mcp.py                  # the MCP sync
+python3 test_omlx_stats.py                       # the oMLX stats file
 python3 claude/hooks/test_rm_rf_guard.py         # the rm -rf guard
 ```
