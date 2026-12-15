@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Runs omlx_stats.py once a minute, so Alloy has oMLX's numbers to send.
+     It reads ~/.zshrc.local first, which is where OMLX_API_KEY is kept.
      install.sh copies this to ~/Library/LaunchAgents with __HOME__ filled in. -->
 <plist version="1.0">
 <dict>
@@ -8,8 +9,9 @@
     <string>com.brianfoshee.omlx-stats</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/bin/python3</string>
-        <string>__HOME__/.dotfiles/omlx_stats.py</string>
+        <string>/bin/zsh</string>
+        <string>-c</string>
+        <string>[[ -r ~/.zshrc.local ]] &amp;&amp; source ~/.zshrc.local; exec /usr/bin/python3 __HOME__/.dotfiles/omlx_stats.py</string>
     </array>
     <key>StartInterval</key>
     <integer>60</integer>

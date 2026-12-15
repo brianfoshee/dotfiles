@@ -3,16 +3,16 @@
 
 oMLX has no metrics page of its own. This reads the two places that need no
 sign-in: the server's health page, and the totals it saves to
-~/.omlx/stats.json about every five minutes while it is in use. Where
-~/.omlx-api-token holds an oMLX API key, it also reads the status page for
-the live numbers: requests running and waiting, models loading, uptime and
+~/.omlx/stats.json about every five minutes while it is in use. Given an
+oMLX API key in OMLX_API_KEY, it also reads the status page for the live
+numbers: requests running and waiting, models loading, uptime and
 version. A sub key is enough for that page. Alloy picks
 the file up with the machine's other stats (alloy/machine.alloy). The job in
 launchd/omlx-stats.plist runs this once a minute.
 
     OMLX_URL         the server's address (default http://127.0.0.1:8000)
     OMLX_HOME        oMLX's folder (default ~/.omlx)
-    OMLX_KEY_FILE    the file holding the API key (default ~/.omlx-api-token)
+    OMLX_API_KEY     an oMLX API key, for the status page (default none)
     OMLX_STATS_FILE  the file to write
                      (default ~/.local/state/omlx-stats/omlx.prom)
 """
@@ -48,15 +48,6 @@ LIVE = [
     ("active_requests", "omlx_requests_active", "Requests being answered now."),
     ("waiting_requests", "omlx_requests_waiting", "Requests waiting their turn."),
 ]
-
-
-def read_key(path):
-    """The API key in the file, or None when there is no such file."""
-    try:
-        with open(path) as handle:
-            return handle.read().strip() or None
-    except OSError:
-        return None
 
 
 def read_status(url, key):
@@ -152,7 +143,7 @@ def main():
     target = os.environ.get(
         "OMLX_STATS_FILE", os.path.join(home, ".local/state/omlx-stats/omlx.prom")
     )
-    key = read_key(os.environ.get("OMLX_KEY_FILE", os.path.join(home, ".omlx-api-token")))
+    key = os.environ.get("OMLX_API_KEY")
     stats = read_stats(os.path.join(omlx_home, "stats.json"))
     write(target, render(read_health(url), read_status(url, key), stats))
 
