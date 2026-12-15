@@ -52,6 +52,8 @@ brew "hashicorp/tap/terraform"
 cask "claude"
 # OpenAI's Codex coding agent
 cask "codex"
+# Web browser; the Rails browser tests drive it
+cask "google-chrome"
 # Private network between Brian's machines
 cask "tailscale-app"
 # Installs and switches Xcode versions
