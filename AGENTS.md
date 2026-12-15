@@ -24,11 +24,12 @@ machine-specific config; it's `chmod 600` and untracked. API tokens come from
 
 **A machine's role decides three things.** `~/.machine_role` (`personal` or
 `factory`, written by `install.sh`) picks the agent rules in `agents/roles/`,
-the shell file in `zsh/` that `zshrc` sources (a role with nothing of its own
-has none), and the `Brewfile.<role>` that
-`install.sh --packages` installs. Something every machine needs goes in the
+the shell file in `zsh/` that `zshrc` sources, and the `Brewfile.<role>` that
+`install.sh --packages` installs. A role with nothing of its own has neither:
+today only `personal` does, so a personal computer is a factory machine plus
+extras. Something every machine needs goes in the
 shared file (`zshrc`, `Brewfile`, `agents/shared.md`); anything else goes in the
-role's own. Every factory machine gets the whole factory setup.
+role's own. Every factory machine gets the whole shared setup.
 
 **Agent rules live in `agents/`,** symlinked to `~/.agents`: `shared.md` for
 every machine plus `roles/<role>.md` for this machine's role. Claude imports
@@ -91,7 +92,7 @@ Reload after editing: `:source ~/.vimrc`, `source ~/.zshrc`,
 `tmux source-file ~/.tmux.conf` (or `prefix r`). vim plugins are vim-plug.
 
 ```bash
-./install.sh --packages                          # links, plus Brewfile and Brewfile.<role>
+./install.sh --packages                          # links, plus Brewfile and the role's own list
 brew bundle dump --file=/tmp/Brewfile.now        # snapshot what's installed, to compare by hand
 bash test_install.sh                             # the installer, in a throwaway home
 python3 agents/test_sync_mcp.py                  # the MCP sync

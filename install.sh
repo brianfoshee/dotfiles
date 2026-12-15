@@ -2,8 +2,8 @@
 # Dotfiles installation script - creates symbolic links for all configuration files
 #
 #   ./install.sh              link the files (safe to re-run)
-#   ./install.sh --packages   also install the Homebrew packages for this
-#                             machine's role, oh-my-zsh, Claude Code and oMLX
+#   ./install.sh --packages   also install the Homebrew packages (Brewfile,
+#                             plus the role's own list if it has one), oh-my-zsh, Claude Code and oMLX
 #                             where they are missing, and the Ruby that
 #                             mise/config.toml names
 
@@ -120,8 +120,11 @@ if [ "$PACKAGES" = 1 ]; then
     fi
     echo "Installing packages for every machine"
     brew bundle --file="$DOTFILES_DIR/Brewfile"
-    echo "Installing packages for role $DOTFILES_ROLE"
-    brew bundle --file="$DOTFILES_DIR/Brewfile.$DOTFILES_ROLE"
+    # A role with nothing beyond the shared list has no Brewfile of its own.
+    if [ -f "$DOTFILES_DIR/Brewfile.$DOTFILES_ROLE" ]; then
+        echo "Installing packages for role $DOTFILES_ROLE"
+        brew bundle --file="$DOTFILES_DIR/Brewfile.$DOTFILES_ROLE"
+    fi
     if [ ! -d "$HOME/.oh-my-zsh" ]; then
         echo "Installing oh-my-zsh"
         git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"

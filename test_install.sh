@@ -138,13 +138,25 @@ test_packages_installs_the_shared_and_role_lists() {
     home="$(new_home)"
     stub "$home" brew
     mkdir -p "$home/.oh-my-zsh/themes"
-    DOTFILES_ROLE=factory run_install "$home" --packages
+    DOTFILES_ROLE=personal run_install "$home" --packages
     check "packages: installs the shared list" \
         holds "$home/calls.log" "brew bundle --file=$home/.dotfiles/Brewfile"
     check "packages: installs the role's list" \
-        holds "$home/calls.log" "brew bundle --file=$home/.dotfiles/Brewfile.factory"
-    check "packages: leaves the other role's list alone" \
-        lacks "$home/calls.log" "Brewfile.personal"
+        holds "$home/calls.log" "brew bundle --file=$home/.dotfiles/Brewfile.personal"
+}
+
+test_packages_for_a_role_with_no_list_of_its_own() {
+    local home status
+    home="$(new_home)"
+    stub "$home" brew
+    stub "$home" mise
+    mkdir -p "$home/.oh-my-zsh/themes"
+    DOTFILES_ROLE=factory run_install "$home" --packages
+    status=$?
+    check "packages: a role with no list still installs" test "$status" -eq 0
+    check "packages: it gets the shared list" \
+        holds "$home/calls.log" "brew bundle --file=$home/.dotfiles/Brewfile"
+    check "packages: and no other" lacks "$home/calls.log" "Brewfile."
 }
 
 test_packages_gets_oh_my_zsh_when_missing() {
@@ -324,6 +336,7 @@ test_existing_gitconfig_becomes_the_local_file
 test_existing_local_gitconfig_is_kept
 test_packages_are_left_alone_by_default
 test_packages_installs_the_shared_and_role_lists
+test_packages_for_a_role_with_no_list_of_its_own
 test_packages_gets_oh_my_zsh_when_missing
 test_packages_needs_homebrew
 test_unknown_option_is_refused

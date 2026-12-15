@@ -4,9 +4,10 @@
 
 Every machine has a role: `personal` (Brian's own computers, the default) or
 `factory` (the always-on machines that run agents). The role picks the agent
-rules, the shell additions in `zsh/<role>.zsh` (where the role has any) and the
-package list. Every
-factory machine gets the same setup, so any of them can take on any factory job.
+rules, plus the shell additions in `zsh/<role>.zsh` and the packages in
+`Brewfile.<role>` where the role has any. Today only `personal` has either: a
+personal computer is a factory machine with extras. Every factory machine gets
+the same setup, so any of them can take on any factory job.
 
 On a new computer, install [Homebrew](https://brew.sh), clone this repo to
 `~/.dotfiles`, then:
@@ -16,7 +17,8 @@ cd ~/.dotfiles
 DOTFILES_ROLE=factory ./install.sh --packages   # or DOTFILES_ROLE=personal
 ```
 
-`--packages` installs `Brewfile` (every machine) and `Brewfile.<role>`, and
+`--packages` installs `Brewfile`, which is everything a factory machine needs,
+plus `Brewfile.personal` on a personal one, and
 Ruby through mise (`mise/config.toml`). It also downloads what Homebrew does
 not carry, where it is missing: oh-my-zsh, Claude Code (its own installer) and
 the oMLX app (`install_omlx.sh`, from the project's GitHub releases, checked
