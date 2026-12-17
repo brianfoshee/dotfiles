@@ -22,6 +22,61 @@ SCRIPT = os.path.join(HERE, "sync_mcp.py")
 
 STDIO = {"command": "docker", "args": ["run", "-i", "img"], "env": {"TOKEN": "abc"}}
 HTTP = {"type": "http", "url": "https://example.com/mcp", "headers": {"X-Key": "v"}}
+RECALL_URL = "https://example.invalid/mcp"
+
+
+class RecallTest(unittest.TestCase):
+    def test_existing_helpers_for_the_same_url_stay_in_place(self):
+        ready, _ = sync_mcp.resolve(
+            {"recall": {"type": "http", "url": "${RECALL_MCP_URL}"}},
+            {"RECALL_MCP_URL": RECALL_URL},
+        )
+        current = {"recall": {"type": "http", "url": RECALL_URL, "headersHelper": "my-helper"}}
+        self.assertEqual(sync_mcp.claude_changes(current, ready), [])
+        config = f'[mcp_servers.recall]\nurl = "{RECALL_URL}"\nhttp_headers_helper = "my-helper"\n'
+        self.assertEqual(sync_mcp.codex_text(config, ready), config)
+
+    def test_rejects_an_insecure_or_overridden_url(self):
+        for url in ("http://example.invalid/mcp", "https:///mcp", "https://other.invalid/mcp"):
+            with self.subTest(url=url), self.assertRaisesRegex(SystemExit, "Recall URL"):
+                sync_mcp.resolve(
+                    {"recall": {"url": url}},
+                    {"RECALL_MCP_URL": RECALL_URL if "other" in url else url},
+                )
+
+    def test_tracked_server_uses_keychain_at_connection_time(self):
+        servers = json.loads((Path(HERE) / "mcp.json").read_text())["mcpServers"]
+        self.assertEqual(servers["recall"]["url"], "${RECALL_MCP_URL}")
+        ready, _ = sync_mcp.resolve(servers, {"RECALL_MCP_URL": RECALL_URL})
+        recall = ready["recall"]
+        helper = recall["headersHelper"]
+        self.assertNotIn("headers", recall)
+        self.assertEqual(recall["url"], RECALL_URL)
+        codex = sync_mcp.codex_text("", ready)
+        settings = tomllib.loads(codex)["mcp_servers"]["recall"]
+        self.assertEqual(settings, {"url": RECALL_URL, "http_headers_helper": helper})
+        self.assertEqual(sync_mcp.codex_text(codex, ready), codex)
+        pi = json.loads(sync_mcp.pi_text("", ready))["mcpServers"]["recall"]
+        self.assertNotIn("headersHelper", pi)
+        value = pi["headers"]["X-Exedev-Authorization"]
+        self.assertTrue(value.startswith("!"))
+        self.assertEqual(
+            json.loads(self.render(helper)), {"X-Exedev-Authorization": "Bearer sample"}
+        )
+        self.assertEqual(self.render(value[1:]).strip(), "Bearer sample")
+
+    def render(self, command):
+        lookup = "/usr/bin/security find-generic-password -s recall -w"
+        self.assertIn(lookup, command)
+        # Exercise the shell formatting without contacting the user's Keychain.
+        result = subprocess.run(
+            ["/bin/sh", "-c", command.replace(lookup, "printf sample")],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertEqual(result.stderr, "")
+        return result.stdout
 
 
 class ResolveTest(unittest.TestCase):
@@ -249,6 +304,37 @@ class CommandLineTest(unittest.TestCase):
             return ""
         with open(self.calls) as f:
             return f.read()
+
+    def test_changed_recall_url_stops_before_any_agent_is_updated(self):
+        Path(self.source).write_text(
+            json.dumps({"mcpServers": {"recall": {"type": "http", "url": "${RECALL_MCP_URL}"}}})
+        )
+        for agent in ("claude", "codex", "pi"):
+            self.stub(agent)
+        for agent, file in (
+            ("claude", ".claude.json"),
+            ("codex", "config.toml"),
+            ("pi", "mcp.json"),
+        ):
+            with self.subTest(agent=agent):
+                path = Path(self.home) / agent / file
+                path.parent.mkdir(exist_ok=True)
+                old_url = "https://original.invalid/mcp"
+                original = (
+                    f'[mcp_servers.recall]\nurl = "{old_url}"\n'
+                    if agent == "codex"
+                    else json.dumps({"mcpServers": {"recall": {"url": old_url}}})
+                )
+                path.write_text(original)
+                for args in [("--dry-run",), ()]:
+                    result = self.run_sync(*args, RECALL_MCP_URL=RECALL_URL)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Recall URL", result.stderr)
+                    self.assertNotIn(RECALL_URL, result.stderr)
+                    self.assertNotIn(old_url, result.stderr)
+                    self.assertEqual(path.read_text(), original)
+                    self.assertEqual(result.stdout, "")
+                path.unlink()
 
     def test_invalid_codex_config_is_left_intact(self):
         self.stub("codex")

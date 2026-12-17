@@ -94,6 +94,13 @@ In Codex it updates the command, arguments, environment, URL and HTTP headers.
 Local settings such as disabled servers, tool restrictions and timeouts stay
 in place.
 
+For Recall, set `RECALL_MCP_URL` in `~/.mcp.env` to the private HTTPS endpoint
+and store this Mac's token in Keychain under the service name `recall`.
+The agents fetch the token when connecting. The sync keeps existing Claude
+and Codex header helpers. If any installed agent has a different Recall URL,
+the sync stops before writing changes. Verify the address before the first
+sync on each Mac.
+
 Terraform and Grafana run in Docker. On a fresh Mac, start
 [Colima](https://github.com/abiosoft/colima#usage) with `colima start` before
 using these servers. Run `docker info` to check that the engine is available.
