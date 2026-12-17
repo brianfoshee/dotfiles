@@ -2,14 +2,20 @@
 
 ## Initial Installation
 
-When setting up a new computer, run the installation script to create all necessary symbolic links:
+The installer requires Python 3.11 or newer (`brew install python`).
 
 ```bash
 cd ~/.dotfiles
 ./install.sh
 ```
 
-Or manually create individual symbolic links:
+The installer links the dotfiles and registers [the Codex status line](codex/statusline.py)
+in `~/.codex/config.toml`. It selects **Dotfiles statusline** unless you've already
+chosen a provider. Restart Codex to load changes. To switch providers, run
+`/statusline` and choose **Choose a status line provider**. Later installs keep
+your choice.
+
+## Manual symlinks
 
 ```bash
 # Core configuration files
