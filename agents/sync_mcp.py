@@ -35,11 +35,14 @@ import sys
 import tempfile
 import tomllib
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import tomlkit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VARIABLE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+RECALL_LOOKUP = 'token=$(/usr/bin/security find-generic-password -s recall -w) && test -n "$token"'
+RECALL_HEADERS = RECALL_LOOKUP + ''' && printf '{"X-Exedev-Authorization":"Bearer %s"}' "$token"'''
 
 
 def read_env_file(path):
@@ -90,18 +93,45 @@ def resolve(servers, env):
         filled = fill(server, env, missing)
         if missing:
             skipped[name] = sorted(set(missing))
-        else:
-            ready[name] = filled
+            continue
+        if name == "recall":
+            url = filled.get("url", "")
+            endpoint = urlsplit(url)
+            if (
+                url != env.get("RECALL_MCP_URL")
+                or endpoint.scheme != "https"
+                or not endpoint.hostname
+            ):
+                sys.exit("Recall URL must be the HTTPS endpoint set in RECALL_MCP_URL.")
+            filled["headersHelper"] = RECALL_HEADERS
+        ready[name] = filled
     return ready, skipped
+
+
+def check_recall_url(current, servers):
+    """Never redirect an existing Keychain credential to another endpoint."""
+    if (
+        "recall" in current
+        and "recall" in servers
+        and current["recall"].get("url") != servers["recall"]["url"]
+    ):
+        sys.exit("Recall URL differs from an installed server. Check RECALL_MCP_URL.")
 
 
 def pi_text(existing, servers):
     """Pi's mcp.json with these servers set and everything else kept."""
     config = json.loads(existing) if existing.strip() else {}
     current = config.setdefault("mcpServers", {})
+    check_recall_url(current, servers)
     for name, server in servers.items():
         # Pi identifies remote servers by their URL.
-        current[name] = {key: value for key, value in server.items() if key != "type"}
+        current[name] = {
+            key: value for key, value in server.items() if key not in ("type", "headersHelper")
+        }
+        if name == "recall":
+            current[name]["headers"] = {
+                "X-Exedev-Authorization": f'''!{RECALL_LOOKUP} && printf 'Bearer %s' "$token"'''
+            }
     return json.dumps(config, indent=2) + "\n"
 
 
@@ -110,6 +140,8 @@ def codex_server(server):
     if "url" not in server:
         return {key: server[key] for key in ("command", "args", "env") if server.get(key)}
     connection = {"url": server["url"]}
+    if server.get("headersHelper"):
+        connection["http_headers_helper"] = server["headersHelper"]
     if server.get("headers"):
         headers = tomlkit.inline_table()
         headers.update(server["headers"])
@@ -124,9 +156,12 @@ def codex_text(existing, servers):
     try:
         config = tomlkit.parse(existing)
         current = config.setdefault("mcp_servers", tomlkit.table())
+        check_recall_url(current, servers)
         for name, server in servers.items():
             settings = current.setdefault(name, tomlkit.table())
             connection = codex_server(server)
+            if name == "recall" and settings.get("http_headers_helper"):
+                connection.pop("http_headers_helper", None)
             # Only replace fields supplied by the shared server list. Codex
             # stores local policy and tool choices in this same table.
             for key in ("command", "args", "env", "url", "http_headers"):
@@ -153,11 +188,15 @@ def comparable(server):
 
 def claude_changes(current, wanted):
     """Names of the wanted servers Claude Code does not already have as written."""
-    return [
-        name
-        for name, server in wanted.items()
-        if name not in current or comparable(current[name]) != comparable(server)
-    ]
+    check_recall_url(current, wanted)
+    changed = []
+    for name, server in wanted.items():
+        existing = current.get(name, {})
+        if name == "recall" and existing.get("headersHelper"):
+            continue
+        if comparable(existing) != comparable(server):
+            changed.append(name)
+    return changed
 
 
 def write_private(path, text):
@@ -237,16 +276,20 @@ def main():
     for name, missing in skipped.items():
         print(f"Skipped {name}: {', '.join(missing)} is not set (put it in ~/.mcp.env)")
 
-    if shutil.which("claude"):
-        sync_claude(ready, args.dry_run)
+    # Check all installed endpoints before changing any agent.
+    updates = []
     if shutil.which("codex"):
         home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
         path = os.path.join(home, "config.toml")
-        sync_file("Codex", path, codex_text(read_text(path), ready), args.dry_run)
+        updates.append(("Codex", path, codex_text(read_text(path), ready)))
     if shutil.which("pi"):
         home = os.environ.get("PI_CODING_AGENT_DIR") or os.path.expanduser("~/.pi/agent")
         path = os.path.join(home, "mcp.json")
-        sync_file("Pi", path, pi_text(read_text(path), ready), args.dry_run)
+        updates.append(("Pi", path, pi_text(read_text(path), ready)))
+    if shutil.which("claude"):
+        sync_claude(ready, args.dry_run)
+    for agent, path, text in updates:
+        sync_file(agent, path, text, args.dry_run)
 
 
 if __name__ == "__main__":
