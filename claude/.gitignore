@@ -32,3 +32,5 @@ uploads/
 policy-limits*
 gh-pr-status-cache.json
 bridge-spawn/
+cc-plugin-buddy/
+rm-guard/
