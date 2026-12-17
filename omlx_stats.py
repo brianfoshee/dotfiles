@@ -20,6 +20,7 @@ launchd/omlx-stats.plist runs this once a minute.
 import json
 import os
 import tempfile
+import urllib.error
 import urllib.request
 
 # What oMLX saves for each model, and the name and help line it is sent under.
@@ -59,6 +60,17 @@ def read_key(path):
         return None
 
 
+def read_page(request):
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        error.close()
+        return None
+    except (OSError, ValueError):
+        return None
+
+
 def read_status(url, key):
     """The status page as a dict, or None without a key the server accepts."""
     if not key:
@@ -66,20 +78,12 @@ def read_status(url, key):
     request = urllib.request.Request(
         url + "/api/status", headers={"Authorization": "Bearer " + key}
     )
-    try:
-        with urllib.request.urlopen(request, timeout=5) as response:
-            return json.load(response)
-    except (OSError, ValueError):
-        return None
+    return read_page(request)
 
 
 def read_health(url):
     """The health page as a dict, or None when the server gives no good answer."""
-    try:
-        with urllib.request.urlopen(url + "/health", timeout=5) as response:
-            return json.load(response)
-    except (OSError, ValueError):
-        return None
+    return read_page(url + "/health")
 
 
 def read_stats(path):

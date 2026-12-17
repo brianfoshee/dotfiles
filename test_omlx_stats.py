@@ -1,14 +1,16 @@
 """Tests for omlx_stats.py.
 
-    python3 test_omlx_stats.py
+python3 test_omlx_stats.py
 """
 
+import gc
 import http.server
 import json
 import os
 import tempfile
 import threading
 import unittest
+import warnings
 
 import omlx_stats
 
@@ -161,7 +163,11 @@ class ReadAndWriteTest(unittest.TestCase):
         url = "http://127.0.0.1:%d" % server.server_port
         try:
             self.assertEqual(omlx_stats.read_status(url, "good"), STATUS)
-            self.assertIsNone(omlx_stats.read_status(url, "wrong"))
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always", ResourceWarning)
+                self.assertIsNone(omlx_stats.read_status(url, "wrong"))
+                gc.collect()
+            self.assertEqual([str(w.message) for w in caught], [])
             self.assertIsNone(omlx_stats.read_status(url, None))
         finally:
             server.shutdown()
