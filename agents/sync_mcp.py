@@ -55,8 +55,7 @@ def read_env_file(path):
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
-        if line.startswith("export "):
-            line = line[len("export ") :]
+        line = line.removeprefix("export ")
         name, value = line.split("=", 1)
         value = value.strip()
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
@@ -189,21 +188,21 @@ def read_text(path):
 
 
 def run(command, stdin=None):
-    result = subprocess.run(command, input=stdin, capture_output=True, text=True)
+    result = subprocess.run(command, input=stdin, capture_output=True, text=True, check=False)
     if result.returncode != 0:
-        sys.exit(
-            "%s failed: %s" % (" ".join(command[:4]), (result.stderr or result.stdout).strip())
-        )
+        action = " ".join(command[:4])
+        detail = (result.stderr or result.stdout).strip()
+        sys.exit(f"{action} failed: {detail}")
 
 
 def sync_file(agent, path, new_text, dry_run):
     if read_text(path) == new_text:
-        print("%s: up to date" % agent)
+        print(f"{agent}: up to date")
     elif dry_run:
-        print("%s: would update %s" % (agent, path))
+        print(f"{agent}: would update {path}")
     else:
         write_private(path, new_text)
-        print("%s: updated %s" % (agent, path))
+        print(f"{agent}: updated {path}")
 
 
 def sync_claude(servers, dry_run):
@@ -216,7 +215,7 @@ def sync_claude(servers, dry_run):
         return
     for name in changed:
         if dry_run:
-            print("Claude Code: would set %s" % name)
+            print(f"Claude Code: would set {name}")
             continue
         if name in current:
             run(["claude", "mcp", "remove", "--scope", "user", name])
@@ -226,16 +225,16 @@ def sync_claude(servers, dry_run):
             ["claude", "mcp", "add-json", "--scope", "user", name, "-"],
             stdin=json.dumps(servers[name]),
         )
-        print("Claude Code: set %s" % name)
+        print(f"Claude Code: set {name}")
 
 
 def sync_hermes(servers, dry_run):
     for name, server in servers.items():
         if dry_run:
-            print("Hermes: would set %s" % name)
+            print(f"Hermes: would set {name}")
             continue
-        run(["hermes", "config", "set", "mcp_servers.%s" % name, json.dumps(without_type(server))])
-        print("Hermes: set %s" % name)
+        run(["hermes", "config", "set", f"mcp_servers.{name}", json.dumps(without_type(server))])
+        print(f"Hermes: set {name}")
 
 
 def main():
@@ -250,7 +249,7 @@ def main():
     env.update(read_env_file(os.path.expanduser("~/.mcp.env")))
     ready, skipped = resolve(servers, env)
     for name, missing in skipped.items():
-        print("Skipped %s: %s is not set (put it in ~/.mcp.env)" % (name, ", ".join(missing)))
+        print(f"Skipped {name}: {', '.join(missing)} is not set (put it in ~/.mcp.env)")
 
     if shutil.which("claude"):
         sync_claude(ready, args.dry_run)

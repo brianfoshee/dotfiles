@@ -15,11 +15,10 @@ import tomllib
 import unittest
 from pathlib import Path
 
+import sync_mcp
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "sync_mcp.py")
-sys.path.insert(0, HERE)
-
-import sync_mcp  # noqa: E402
 
 STDIO = {"command": "docker", "args": ["run", "-i", "img"], "env": {"TOKEN": "abc"}}
 HTTP = {"type": "http", "url": "https://example.com/mcp", "headers": {"X-Key": "v"}}
@@ -222,9 +221,8 @@ class CommandLineTest(unittest.TestCase):
         path = os.path.join(self.bin, name)
         with open(path, "w") as f:
             f.write(
-                '#!/bin/bash\necho "%s $*" >>"%s"\n'
-                'if [ ! -t 0 ]; then sed "s/^/%s stdin: /" >>"%s"; fi\n'
-                % (name, self.calls, name, self.calls)
+                f'#!/bin/bash\necho "{name} $*" >>"{self.calls}"\n'
+                f'if [ ! -t 0 ]; then sed "s/^/{name} stdin: /" >>"{self.calls}"; fi\n'
             )
         os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
 
@@ -240,6 +238,7 @@ class CommandLineTest(unittest.TestCase):
         full_env.update(env)
         return subprocess.run(
             [sys.executable, SCRIPT, "--source", self.source, *args],
+            check=False,
             env=full_env,
             capture_output=True,
             text=True,
