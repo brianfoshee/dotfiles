@@ -21,6 +21,8 @@ new_home() {
     # No test reaches the network: curl is a stand-in, and oMLX counts as
     # installed unless a test removes it.
     stub "$home" curl
+    # Codex setup needs tomllib. Keep the rest of the caller's PATH isolated.
+    ln -s "$(command -v python3)" "$home/stubs/python3"
     mkdir -p "$home/Applications/oMLX.app"
     # No test loads a job on this machine: launchctl is a stand-in too.
     stub "$home" launchctl
