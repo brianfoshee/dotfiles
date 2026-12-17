@@ -26,6 +26,12 @@ HTTP = {"type": "http", "url": "https://example.com/mcp", "headers": {"X-Key": "
 
 
 class ResolveTest(unittest.TestCase):
+    def test_blank_values_leave_existing_servers_alone(self):
+        servers = {"recall": {"url": "${RECALL_MCP_URL}"}}
+        ready, skipped = sync_mcp.resolve(servers, {"RECALL_MCP_URL": ""})
+        self.assertEqual(ready, {})
+        self.assertEqual(skipped, {"recall": ["RECALL_MCP_URL"]})
+
     def test_fills_variables_anywhere_in_a_server(self):
         servers = {
             "a": {

@@ -71,7 +71,7 @@ def fill(value, env, missing):
 
         def replace(match):
             name = match.group(1)
-            if name not in env:
+            if not env.get(name, "").strip():
                 missing.append(name)
                 return match.group(0)
             return env[name]
