@@ -177,7 +177,7 @@ if [ "$PACKAGES" = 1 ]; then
     fi
 fi
 
-# Agents that can't import files (Codex) read one combined copy of the rules.
+# Agents that can't import files (Codex and Pi) read one combined copy of the rules.
 # It is rebuilt here, so re-run install.sh after the rules change.
 echo "Building ~/.agents/AGENTS.md for role $DOTFILES_ROLE"
 {
@@ -225,30 +225,10 @@ tool = "statusline"
         file.write(addition)
 PY
 
-# Pi and Hermes, where they are installed. Each keeps its own state in its home
-# folder, so only the rules file is linked in. Both read the combined copy.
+# Pi keeps its own state, so only link the shared rules.
 if command -v pi >/dev/null 2>&1; then
     # Pi reads ~/.agents/skills itself.
     link_file "$DOTFILES_DIR/agents/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
-fi
-
-if command -v hermes >/dev/null 2>&1; then
-    # SOUL.md is the only file Hermes reads on every run, whatever the project.
-    link_file "$DOTFILES_DIR/agents/AGENTS.md" "$HOME/.hermes/SOUL.md"
-    # Hermes reads ~/.agents/skills only when its config lists the folder.
-    hermes_skill_dirs="$(hermes config get skills.external_dirs 2>/dev/null || true)"
-    case "$hermes_skill_dirs" in
-        *'~/.agents/skills'*)
-            echo "Hermes already reads ~/.agents/skills"
-            ;;
-        '' | *'[]'*)
-            echo "Telling Hermes to read ~/.agents/skills"
-            hermes config set skills.external_dirs '["~/.agents/skills"]'
-            ;;
-        *)
-            echo "Hermes lists other skill folders: add ~/.agents/skills to skills.external_dirs by hand" >&2
-            ;;
-    esac
 fi
 
 # oh-my-zsh theme (only if oh-my-zsh is installed)

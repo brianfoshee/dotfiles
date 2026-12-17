@@ -21,8 +21,6 @@ brew "gh"
 brew "git"
 # Go programming language
 brew "go"
-# Hermes agent
-brew "hermes-agent"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
 # YAML parser, which building Ruby needs

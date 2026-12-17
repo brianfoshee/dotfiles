@@ -233,7 +233,6 @@ class CommandLineTest(unittest.TestCase):
             "CLAUDE_CONFIG_DIR": os.path.join(self.home, "claude"),
             "CODEX_HOME": os.path.join(self.home, "codex"),
             "PI_CODING_AGENT_DIR": os.path.join(self.home, "pi"),
-            "HERMES_HOME": os.path.join(self.home, "hermes"),
         }
         full_env.update(env)
         return subprocess.run(
@@ -274,7 +273,7 @@ class CommandLineTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.home, "codex")))
 
     def test_gives_every_installed_agent_the_servers(self):
-        for name in ("claude", "codex", "pi", "hermes"):
+        for name in ("claude", "codex", "pi"):
             self.stub(name)
         result = self.run_sync(TOKEN="t")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -291,10 +290,6 @@ class CommandLineTest(unittest.TestCase):
         self.assertIn("claude mcp add-json --scope user docs -\n", calls)
         self.assertIn('claude stdin: {"type": "http", "url": "https://example.com/mcp"}', calls)
         self.assertIn("claude mcp add-json --scope user secret -\n", calls)
-        self.assertIn(
-            'hermes config set mcp_servers.docs {"url": "https://example.com/mcp"}\n', calls
-        )
-        self.assertIn("hermes config set mcp_servers.secret ", calls)
 
     def test_files_holding_secrets_are_private(self):
         self.stub("pi")
@@ -345,7 +340,7 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(pi["secret"]["env"], {"TOKEN": "from-file"})
 
     def test_dry_run_changes_nothing(self):
-        for name in ("claude", "codex", "pi", "hermes"):
+        for name in ("claude", "codex", "pi"):
             self.stub(name)
         result = self.run_sync("--dry-run", TOKEN="tok-123")
         self.assertEqual(result.returncode, 0, result.stderr)

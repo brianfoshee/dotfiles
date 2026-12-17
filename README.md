@@ -78,7 +78,7 @@ ln -s ~/.dotfiles/brianfoshee.zsh-theme ~/.oh-my-zsh/themes/brianfoshee.zsh-them
 
 ## Coding Agents
 
-Claude Code, Codex, Pi and Hermes share one set of rules, skills and MCP
+Claude Code, Codex and Pi share one set of rules, skills and MCP
 servers, all kept in `agents/` (linked to `~/.agents`):
 
 | | Rules | Skills | MCP servers |
@@ -86,7 +86,6 @@ servers, all kept in `agents/` (linked to `~/.agents`):
 | Claude Code | `~/.claude/CLAUDE.md` imports `shared.md` and `role.md` | `~/.claude/skills` links to `agents/skills` | `claude mcp add-json` |
 | Codex | `~/.codex/AGENTS.md` links to the combined `agents/AGENTS.md` | reads `~/.agents/skills` itself | `~/.codex/config.toml` |
 | Pi | `~/.pi/agent/AGENTS.md` links to the combined file | reads `~/.agents/skills` itself | `~/.pi/agent/mcp.json` |
-| Hermes | `~/.hermes/SOUL.md` links to the combined file | its config lists `~/.agents/skills` | `hermes config set` |
 
 `install.sh` makes the links for every agent that is installed. The MCP servers
 are a separate step. The shared Brewfile installs `uv`, which runs the sync
@@ -108,7 +107,7 @@ uv run ~/.agents/sync_mcp.py             # apply
 fills it from `~/.mcp.env` or the environment. Run it from a terminal, not from
 inside a Claude Code session, which refuses the command it uses. Each agent
 signs in to a server that needs it with its own command afterwards (`/mcp` in
-Claude Code, `codex mcp login`, `pi mcp login`, `hermes mcp login`).
+Claude Code, `codex mcp login` and `pi mcp login`).
 
 ## Machine-Specific Config
 

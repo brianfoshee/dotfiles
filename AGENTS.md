@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Brian's dotfiles — zsh, vim, tmux, git, sqlite/psql/gem configs, coding
-agent rules, and settings for Claude Code, Codex, Pi and Hermes — for his
+agent rules, and settings for Claude Code, Codex and Pi — for his
 personal computers and his factory machines, symlinked into `$HOME` by `install.sh`, which moves any
 existing file into `~/.dotfiles_backup_<timestamp>/` first. To learn what a config does, read it; the
 files are short and this file only covers what reading them won't tell you.
@@ -52,19 +52,14 @@ role's own. Every factory machine gets the whole shared setup.
 
 **Agent rules live in `agents/`,** symlinked to `~/.agents`: `shared.md` for
 every machine plus `roles/<role>.md` for this machine's role. Claude imports
-both live from `claude/CLAUDE.md`. Codex, Pi and Hermes can't import files, so
-`install.sh` concatenates them into the untracked `agents/AGENTS.md`, which
-`~/.codex/AGENTS.md`, `~/.pi/agent/AGENTS.md` and `~/.hermes/SOUL.md` link to;
-re-run `install.sh` after changing the rules or those three keep the old copy.
-Hermes has no rules file of its own for every project, so the rules take the
-place of its `SOUL.md`.
+both live from `claude/CLAUDE.md`. Codex and Pi read the combined copy in
+`agents/AGENTS.md` through `~/.codex/AGENTS.md` and `~/.pi/agent/AGENTS.md`.
+Re-run `install.sh` after changing the rules to rebuild this untracked file.
 
 **MCP servers are generated, not linked.** `agents/mcp.json` is the one list;
 `agents/sync_mcp.py` writes it into each installed agent's own config, which
 the agent also rewrites itself. Add or change a server in `mcp.json` and run the
 script; a server added with an agent's own command exists for that agent only.
-For Hermes the script sets the whole server each run, which drops a tool
-selection made with `hermes mcp configure`.
 
 **`claude/` and `codex/` are live directories,** symlinked to `~/.claude` and
 `~/.codex`, so they fill with runtime state — sessions, auth, caches, databases.
@@ -74,11 +69,9 @@ tracked files are templates (`settings.json.example`, `config.toml.example`)
 that `install.sh` seeds on first install. Check the gitignore before adding
 anything under either directory.
 
-**Skills live in `agents/skills/`,** shared by every agent: Codex and Pi read
-`~/.agents/skills` themselves, `claude/skills` is a tracked link to it, and
-`install.sh` adds it to Hermes's `skills.external_dirs`. Codex and Hermes keep
-their own skills in `~/.codex/skills` and `~/.hermes/skills`, so don't link
-those.
+**Skills live in `agents/skills/`.** Codex and Pi read `~/.agents/skills`
+directly. `claude/skills` is a tracked link to it. Codex keeps its own system
+skills in `~/.codex/skills`, so don't link that one.
 
 **Skills are tracked four different ways.** In-repo skills
 (`design-with-tailwind-plus`, `rails-architect`, `cloudflare-domain-setup`,

@@ -12,7 +12,6 @@ the one place the list is kept; it writes each agent's copy:
   Claude Code  ~/.claude.json           through `claude mcp add-json`
   Codex        ~/.codex/config.toml     [mcp_servers.<name>] tables
   Pi           ~/.pi/agent/mcp.json     the same shape as mcp.json
-  Hermes       ~/.hermes/config.yaml    through `hermes config set`
 
 An agent whose program is not on PATH is skipped. Servers an agent has that
 are not in mcp.json are left alone.
@@ -96,17 +95,13 @@ def resolve(servers, env):
     return ready, skipped
 
 
-def without_type(server):
-    """Pi and Hermes tell a remote server from a local one by its url key."""
-    return {key: value for key, value in server.items() if key != "type"}
-
-
 def pi_text(existing, servers):
     """Pi's mcp.json with these servers set and everything else kept."""
     config = json.loads(existing) if existing.strip() else {}
     current = config.setdefault("mcpServers", {})
     for name, server in servers.items():
-        current[name] = without_type(server)
+        # Pi identifies remote servers by their URL.
+        current[name] = {key: value for key, value in server.items() if key != "type"}
     return json.dumps(config, indent=2) + "\n"
 
 
@@ -228,15 +223,6 @@ def sync_claude(servers, dry_run):
         print(f"Claude Code: set {name}")
 
 
-def sync_hermes(servers, dry_run):
-    for name, server in servers.items():
-        if dry_run:
-            print(f"Hermes: would set {name}")
-            continue
-        run(["hermes", "config", "set", f"mcp_servers.{name}", json.dumps(without_type(server))])
-        print(f"Hermes: set {name}")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--source", default=os.path.join(HERE, "mcp.json"))
@@ -261,8 +247,6 @@ def main():
         home = os.environ.get("PI_CODING_AGENT_DIR") or os.path.expanduser("~/.pi/agent")
         path = os.path.join(home, "mcp.json")
         sync_file("Pi", path, pi_text(read_text(path), ready), args.dry_run)
-    if shutil.which("hermes"):
-        sync_hermes(ready, args.dry_run)
 
 
 if __name__ == "__main__":

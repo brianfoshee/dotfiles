@@ -294,12 +294,11 @@ test_omlx_refuses_a_macos_it_has_no_image_for() {
     check "omlx: downloads nothing for it" lacks "$home/calls.log" ".dmg"
 }
 
-test_agents_not_installed_get_no_folders() {
+test_no_pi_folder_without_pi() {
     local home
     home="$(new_home)"
     run_install "$home"
     check "agents: no ~/.pi without Pi" test ! -e "$home/.pi"
-    check "agents: no ~/.hermes without Hermes" test ! -e "$home/.hermes"
 }
 
 test_pi_reads_the_shared_rules() {
@@ -309,37 +308,6 @@ test_pi_reads_the_shared_rules() {
     run_install "$home"
     check "pi: ~/.pi/agent/AGENTS.md links to the built rules" \
         links_to "$home/.pi/agent/AGENTS.md" "$home/.dotfiles/agents/AGENTS.md"
-}
-
-test_hermes_reads_the_shared_rules_and_skills() {
-    local home
-    home="$(new_home)"
-    stub "$home" hermes '[ "$1 $2" = "config get" ] && echo "[]"'
-    run_install "$home"
-    check "hermes: ~/.hermes/SOUL.md links to the built rules" \
-        links_to "$home/.hermes/SOUL.md" "$home/.dotfiles/agents/AGENTS.md"
-    check "hermes: is told to read ~/.agents/skills" \
-        holds "$home/calls.log" 'hermes config set skills.external_dirs ["~/.agents/skills"]'
-}
-
-test_hermes_skills_setting_is_left_when_already_right() {
-    local home
-    home="$(new_home)"
-    stub "$home" hermes '[ "$1 $2" = "config get" ] && echo "  - ~/.agents/skills"'
-    run_install "$home"
-    check "hermes: an existing ~/.agents/skills entry is not set again" \
-        lacks "$home/calls.log" "config set"
-}
-
-test_hermes_other_skill_folders_are_not_overwritten() {
-    local home
-    home="$(new_home)"
-    stub "$home" hermes '[ "$1 $2" = "config get" ] && echo "  - /some/other/skills"'
-    run_install "$home"
-    check "hermes: a list of other folders is not replaced" \
-        lacks "$home/calls.log" "config set"
-    check "hermes: says to add the folder by hand" \
-        holds "$home/install.log" "add ~/.agents/skills to skills.external_dirs"
 }
 
 UPGRADE_JOB="Library/LaunchAgents/com.brianfoshee.brew-upgrade.plist"
@@ -494,10 +462,7 @@ test_omlx_installs_the_newest_full_release_for_this_macos
 test_omlx_picks_the_image_for_macos_15
 test_omlx_refuses_an_app_signed_by_someone_else
 test_omlx_refuses_a_macos_it_has_no_image_for
-test_agents_not_installed_get_no_folders
+test_no_pi_folder_without_pi
 test_pi_reads_the_shared_rules
-test_hermes_reads_the_shared_rules_and_skills
-test_hermes_skills_setting_is_left_when_already_right
-test_hermes_other_skill_folders_are_not_overwritten
 
 exit $FAILED
