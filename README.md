@@ -33,9 +33,9 @@ and write token: fill it in, then run `./install.sh --packages` again. For
 oMLX's live numbers (requests running and waiting), put an oMLX API key in
 `~/.omlx-api-token`, `chmod 600`; a sub key is enough.
 
-Without `--packages` the script only makes links, which is safe to re-run at
-any time. A later run without `DOTFILES_ROLE` keeps the role
-it recorded in `~/.machine_role`.
+Without `--packages` the script links the files, seeds missing configs and
+sets up installed agents. A later run without `DOTFILES_ROLE` keeps the role
+recorded in `~/.machine_role`.
 
 Then fill in what is never tracked (see "Machine-Specific Config"):
 `~/.gitconfig.local`, `~/.zshrc.local` and `~/.mcp.env`.
@@ -94,6 +94,10 @@ with its pinned TOML parser. The sync writes secrets into each agent’s own con
 In Codex it updates the command, arguments, environment, URL and HTTP headers.
 Local settings such as disabled servers, tool restrictions and timeouts stay
 in place.
+
+Terraform and Grafana run in Docker. On a fresh Mac, start
+[Colima](https://github.com/abiosoft/colima#usage) with `colima start` before
+using these servers. Run `docker info` to check that the engine is available.
 
 ```bash
 uv run ~/.agents/sync_mcp.py --dry-run   # say what would change
