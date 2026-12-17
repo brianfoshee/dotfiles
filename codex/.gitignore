@@ -3,3 +3,4 @@
 *
 !.gitignore
 !config.toml.example
+!statusline.py

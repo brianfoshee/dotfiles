@@ -104,6 +104,34 @@ link_file "$DOTFILES_DIR/codex" "$HOME/.codex"
 link_file "$DOTFILES_DIR/agents/AGENTS.md" "$HOME/.codex/AGENTS.md"
 seed_file "$HOME/.codex/config.toml.example" "$HOME/.codex/config.toml"
 
+# Register once so later installs respect changes made in /statusline.
+python3 - <<'PY'
+import json
+import tomllib
+from pathlib import Path
+
+config = Path.home() / ".codex/config.toml"
+original = config.read_text()
+settings = tomllib.loads(original)
+if "dotfiles-statusline" not in settings.get("mcp_servers", {}):
+    print("Registering Codex status line")
+    provider = config.with_name("statusline.py")
+    addition = f"""
+[mcp_servers.dotfiles-statusline]
+command = "python3"
+args = ["-u", {json.dumps(str(provider))}]
+"""
+    if "status_line_provider" not in settings.get("tui", {}):
+        addition += """
+[tui.status_line_provider]
+server = "dotfiles-statusline"
+tool = "statusline"
+"""
+    tomllib.loads(original + addition)
+    with config.open("a") as file:
+        file.write(addition)
+PY
+
 # oh-my-zsh theme (only if oh-my-zsh is installed)
 if [ -d "$HOME/.oh-my-zsh/themes" ]; then
     link_file "$DOTFILES_DIR/brianfoshee.zsh-theme" "$HOME/.oh-my-zsh/themes/brianfoshee.zsh-theme"

@@ -84,6 +84,8 @@ brew "pinentry-mac"
 brew "protobuf"
 # GNU Portable THreads
 brew "pth"
+# Codex status line and TOML configuration
+brew "python"
 # QR Code generation
 brew "qrencode"
 # Cross-platform application and UI framework
