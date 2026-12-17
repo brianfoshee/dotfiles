@@ -27,4 +27,6 @@ pctcolor="0;32"
 [ "$pct" -ge 50 ] && pctcolor="0;33"
 [ "$pct" -ge 80 ] && pctcolor="0;31"
 printf "\033[1;34m] \033[0m%s\033[1;37m·\033[${pctcolor}m%s%%\033[0m" "$model" "$pct"
-[ -n "$effort" ] && printf "\033[1;37m·\033[0m%s" "$effort"
+if [ -n "$effort" ]; then
+  printf "\033[1;37m·\033[0m%s" "$effort"
+fi
