@@ -33,7 +33,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
+from pathlib import Path
 
 import tomlkit
 
@@ -165,11 +167,17 @@ def claude_changes(current, wanted):
 
 
 def write_private(path, text):
-    """Write a file only its owner can read: these hold the servers' secrets."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-        f.write(text)
-    os.chmod(path, 0o600)
+    """Replace the config only after the owner-only file is fully written."""
+    target = Path(path).resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(dir=target.parent)
+    try:
+        with os.fdopen(fd, "w") as file:
+            file.write(text)
+        os.replace(temporary, target)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
 
 
 def read_text(path):

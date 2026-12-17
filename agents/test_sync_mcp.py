@@ -13,6 +13,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "sync_mcp.py")
@@ -175,6 +176,17 @@ class ClaudeTest(unittest.TestCase):
             "new": {"command": "x"},
         }
         self.assertEqual(sync_mcp.claude_changes(current, wanted), ["changed", "new"])
+
+
+class PrivateFileTest(unittest.TestCase):
+    def test_failed_write_leaves_previous_config_intact(self):
+        with tempfile.TemporaryDirectory() as home:
+            path = Path(home) / "config.toml"
+            path.write_text("original")
+            with self.assertRaises(UnicodeEncodeError):
+                sync_mcp.write_private(path, "invalid\ud800")
+            self.assertEqual(path.read_text(), "original")
+            self.assertEqual(list(path.parent.iterdir()), [path])
 
 
 class CommandLineTest(unittest.TestCase):
