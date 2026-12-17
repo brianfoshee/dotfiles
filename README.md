@@ -91,6 +91,9 @@ servers, all kept in `agents/` (linked to `~/.agents`):
 `install.sh` makes the links for every agent that is installed. The MCP servers
 are a separate step. The shared Brewfile installs `uv`, which runs the sync
 with its pinned TOML parser. The sync writes secrets into each agent’s own config.
+In Codex it updates the command, arguments, environment, URL and HTTP headers.
+Local settings such as disabled servers, tool restrictions and timeouts stay
+in place.
 
 ```bash
 uv run ~/.agents/sync_mcp.py --dry-run   # say what would change

@@ -129,7 +129,16 @@ def codex_text(existing, servers):
         config = tomlkit.parse(existing)
         current = config.setdefault("mcp_servers", tomlkit.table())
         for name, server in servers.items():
-            current[name] = codex_server(server)
+            settings = current.setdefault(name, tomlkit.table())
+            connection = codex_server(server)
+            # Only replace fields supplied by the shared server list. Codex
+            # stores local policy and tool choices in this same table.
+            for key in ("command", "args", "env", "url", "http_headers"):
+                if key not in connection and key in settings:
+                    del settings[key]
+            for key, value in connection.items():
+                if settings.get(key) != value:
+                    settings[key] = value
         result = config.as_string()
         tomllib.loads(result)
     except (tomlkit.exceptions.TOMLKitError, tomllib.TOMLDecodeError, TypeError):

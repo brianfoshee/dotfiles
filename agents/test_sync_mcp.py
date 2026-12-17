@@ -77,6 +77,39 @@ class PiTest(unittest.TestCase):
 
 
 class CodexTest(unittest.TestCase):
+    def test_preserves_local_policy_when_the_connection_changes(self):
+        existing = (
+            "[mcp_servers.docs]\n"
+            'command = "old"\nargs = ["old"]\n'
+            "enabled = false # disabled here\n"
+            'enabled_tools = ["read"]\ndisabled_tools = ["delete"]\n'
+            "tool_timeout_sec = 45\n"
+            "[mcp_servers.docs.env]\nOLD = 'remove'\n"
+            "[mcp_servers.docs.tools.read]\napproval_mode = 'prompt'\n"
+        )
+        out = sync_mcp.codex_text(existing, {"docs": HTTP})
+        settings = tomllib.loads(out)["mcp_servers"]["docs"]
+        self.assertEqual(
+            settings,
+            {
+                "url": HTTP["url"],
+                "http_headers": HTTP["headers"],
+                "enabled": False,
+                "enabled_tools": ["read"],
+                "disabled_tools": ["delete"],
+                "tool_timeout_sec": 45,
+                "tools": {"read": {"approval_mode": "prompt"}},
+            },
+        )
+        self.assertIn("# disabled here", out)
+        self.assertEqual(sync_mcp.codex_text(out, {"docs": HTTP}), out)
+        reverted = sync_mcp.codex_text(out, {"docs": STDIO})
+        settings = tomllib.loads(reverted)["mcp_servers"]["docs"]
+        self.assertNotIn("url", settings)
+        self.assertNotIn("http_headers", settings)
+        self.assertFalse(settings["enabled"])
+        self.assertEqual(settings["env"], STDIO["env"])
+
     def test_updates_quoted_names_and_preserves_unrelated_text(self):
         existing = (
             'model = "m" # keep this\n'
