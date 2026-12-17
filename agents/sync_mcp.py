@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["tomlkit==0.15.3"]
+# ///
 """Give every installed coding agent the MCP servers listed in mcp.json.
 
 Each agent keeps its MCP servers in its own file and format, and rewrites that
@@ -18,9 +22,10 @@ A value in mcp.json can hold ${NAME}. The value comes from ~/.mcp.env
 each agent's file, so the server works wherever the agent is started from. A
 server that names a variable with no value is skipped and left as it was.
 
-    python3 ~/.agents/sync_mcp.py            # apply
-    python3 ~/.agents/sync_mcp.py --dry-run  # say what would change
+    uv run ~/.agents/sync_mcp.py            # apply
+    uv run ~/.agents/sync_mcp.py --dry-run  # say what would change
 """
+
 import argparse
 import json
 import os
@@ -28,10 +33,12 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
+
+import tomlkit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VARIABLE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
-BARE_KEY = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 def read_env_file(path):
@@ -47,7 +54,7 @@ def read_env_file(path):
         if not line or line.startswith("#") or "=" not in line:
             continue
         if line.startswith("export "):
-            line = line[len("export "):]
+            line = line[len("export ") :]
         name, value = line.split("=", 1)
         value = value.strip()
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
@@ -102,56 +109,32 @@ def pi_text(existing, servers):
     return json.dumps(config, indent=2) + "\n"
 
 
-def toml_key(name):
-    return name if BARE_KEY.match(name) else json.dumps(name)
-
-
-def toml_value(value):
-    # A JSON string or list of strings is also valid TOML.
-    return json.dumps(value)
-
-
-def codex_tables(name, server):
-    """One server as Codex's [mcp_servers.<name>] tables."""
-    key = toml_key(name)
-    lines = ["[mcp_servers.%s]" % key]
-    if "url" in server:
-        lines.append("url = %s" % toml_value(server["url"]))
-        if server.get("headers"):
-            pairs = ", ".join(
-                "%s = %s" % (json.dumps(k), toml_value(v))
-                for k, v in server["headers"].items()
-            )
-            lines.append("http_headers = { %s }" % pairs)
-    else:
-        lines.append("command = %s" % toml_value(server["command"]))
-        if server.get("args"):
-            lines.append("args = %s" % toml_value(server["args"]))
-        if server.get("env"):
-            lines.append("")
-            lines.append("[mcp_servers.%s.env]" % key)
-            for env_name, value in server["env"].items():
-                lines.append("%s = %s" % (toml_key(env_name), toml_value(value)))
-    return "\n".join(lines) + "\n"
+def codex_server(server):
+    """Translate the shared connection settings into Codex's format."""
+    if "url" not in server:
+        return {key: server[key] for key in ("command", "args", "env") if server.get(key)}
+    connection = {"url": server["url"]}
+    if server.get("headers"):
+        headers = tomlkit.inline_table()
+        headers.update(server["headers"])
+        connection["http_headers"] = headers
+    return connection
 
 
 def codex_text(existing, servers):
-    """Codex's config.toml with these servers' tables replaced and the rest kept."""
-    prefixes = ["[mcp_servers.%s" % toml_key(name) for name in servers]
-    kept, dropping = [], False
-    for line in existing.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("["):
-            dropping = any(
-                stripped.startswith(prefix + "]") or stripped.startswith(prefix + ".")
-                for prefix in prefixes
-            )
-        if not dropping:
-            kept.append(line)
-    text = "\n".join(kept).rstrip("\n")
-    blocks = [codex_tables(name, server) for name, server in servers.items()]
-    parts = ([text + "\n"] if text else []) + blocks
-    return "\n".join(parts)
+    """Edit server tables by name, preserving unrelated TOML and comments."""
+    if not servers:
+        return existing
+    try:
+        config = tomlkit.parse(existing)
+        current = config.setdefault("mcp_servers", tomlkit.table())
+        for name, server in servers.items():
+            current[name] = codex_server(server)
+        result = config.as_string()
+        tomllib.loads(result)
+    except (tomlkit.exceptions.TOMLKitError, tomllib.TOMLDecodeError, TypeError):
+        sys.exit("Invalid Codex config. Check config.toml before syncing.")
+    return result
 
 
 def comparable(server):
@@ -234,9 +217,7 @@ def sync_hermes(servers, dry_run):
         if dry_run:
             print("Hermes: would set %s" % name)
             continue
-        run(
-            ["hermes", "config", "set", "mcp_servers.%s" % name, json.dumps(without_type(server))]
-        )
+        run(["hermes", "config", "set", "mcp_servers.%s" % name, json.dumps(without_type(server))])
         print("Hermes: set %s" % name)
 
 

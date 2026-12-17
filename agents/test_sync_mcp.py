@@ -1,11 +1,17 @@
-#!/usr/bin/env python3
-"""Tests for sync_mcp.py. Run: python3 ~/.agents/test_sync_mcp.py"""
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["tomlkit==0.15.3"]
+# ///
+"""Tests for sync_mcp.py. Run: uv run ~/.agents/test_sync_mcp.py"""
+
 import json
 import os
 import stat
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -45,9 +51,7 @@ class ResolveTest(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w", suffix=".env", delete=False) as f:
             f.write("# a comment\n\nA=1\nexport B='two words'\nC=\"x=y\"\n")
         self.addCleanup(os.unlink, f.name)
-        self.assertEqual(
-            sync_mcp.read_env_file(f.name), {"A": "1", "B": "two words", "C": "x=y"}
-        )
+        self.assertEqual(sync_mcp.read_env_file(f.name), {"A": "1", "B": "two words", "C": "x=y"})
 
     def test_a_missing_env_file_is_empty(self):
         self.assertEqual(sync_mcp.read_env_file("/nonexistent/mcp.env"), {})
@@ -73,16 +77,27 @@ class PiTest(unittest.TestCase):
 
 
 class CodexTest(unittest.TestCase):
+    def test_updates_quoted_names_and_preserves_unrelated_text(self):
+        existing = (
+            'model = "m" # keep this\n'
+            '[mcp_servers."grafana"]\ncommand = "old"\n'
+            "[mcp_servers.'grafana'.env]\nOLD = '1'\n"
+            '[mcp_servers.dotfiles-statusline]\ncommand = "python3"\n'
+        )
+        out = sync_mcp.codex_text(existing, {"grafana": STDIO})
+        servers = tomllib.loads(out)["mcp_servers"]
+        self.assertEqual(servers["grafana"], STDIO)
+        self.assertEqual(servers["dotfiles-statusline"], {"command": "python3"})
+        self.assertIn('model = "m" # keep this', out)
+        self.assertEqual(sync_mcp.codex_text(out, {"grafana": STDIO}), out)
+
     def test_writes_stdio_and_http_tables(self):
         out = sync_mcp.codex_text("", {"s": STDIO, "h": HTTP})
-        self.assertIn(
-            '[mcp_servers.s]\ncommand = "docker"\nargs = ["run", "-i", "img"]\n', out
-        )
+        self.assertIn('[mcp_servers.s]\ncommand = "docker"\nargs = ["run", "-i", "img"]\n', out)
         self.assertIn('[mcp_servers.s.env]\nTOKEN = "abc"\n', out)
-        self.assertIn(
-            '[mcp_servers.h]\nurl = "https://example.com/mcp"\n'
-            'http_headers = { "X-Key" = "v" }\n',
-            out,
+        self.assertEqual(
+            tomllib.loads(out)["mcp_servers"]["h"],
+            {"url": HTTP["url"], "http_headers": HTTP["headers"]},
         )
 
     def test_replaces_its_own_tables_and_keeps_the_rest(self):
@@ -185,6 +200,20 @@ class CommandLineTest(unittest.TestCase):
             return ""
         with open(self.calls) as f:
             return f.read()
+
+    def test_invalid_codex_config_is_left_intact(self):
+        self.stub("codex")
+        os.mkdir(os.path.join(self.home, "codex"))
+        path = os.path.join(self.home, "codex", "config.toml")
+        invalid = '[mcp_servers.docs]\nurl = "unfinished\n'
+        with open(path, "w") as f:
+            f.write(invalid)
+        result = self.run_sync(TOKEN="t")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid Codex config", result.stderr)
+        self.assertNotIn("unfinished", result.stderr)
+        with open(path) as f:
+            self.assertEqual(f.read(), invalid)
 
     def test_skips_agents_that_are_not_installed(self):
         result = self.run_sync(TOKEN="t")

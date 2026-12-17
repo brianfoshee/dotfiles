@@ -41,6 +41,8 @@ brew "ripgrep"
 brew "rust"
 # Terminal multiplexer
 brew "tmux"
+# Run the MCP sync with its Python dependencies
+brew "uv"
 # Vi 'workalike' with many additional features
 brew "vim"
 # Image processing library the web app uses

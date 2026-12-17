@@ -89,11 +89,12 @@ servers, all kept in `agents/` (linked to `~/.agents`):
 | Hermes | `~/.hermes/SOUL.md` links to the combined file | its config lists `~/.agents/skills` | `hermes config set` |
 
 `install.sh` makes the links for every agent that is installed. The MCP servers
-are a separate step, because it writes secrets into each agent's own config:
+are a separate step. The shared Brewfile installs `uv`, which runs the sync
+with its pinned TOML parser. The sync writes secrets into each agent’s own config.
 
 ```bash
-python3 ~/.agents/sync_mcp.py --dry-run   # say what would change
-python3 ~/.agents/sync_mcp.py             # apply
+uv run ~/.agents/sync_mcp.py --dry-run   # say what would change
+uv run ~/.agents/sync_mcp.py             # apply
 ```
 
 `agents/mcp.json` is the one list. A value in it can hold `${NAME}`; the script
