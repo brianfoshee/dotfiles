@@ -122,6 +122,8 @@ class InstallTest(unittest.TestCase):
                 "claude/settings.json.example",
                 "codex/config.toml.example",
                 "codex/statusline.py",
+                "gitconfig",
+                "gitconfig.local.example",
                 "install.sh",
             ):
                 (repo / file).parent.mkdir(parents=True, exist_ok=True)

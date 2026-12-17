@@ -1,0 +1,15 @@
+// Where the stats go. install.sh copies this beside machine.alloy as
+// remote.alloy on first install. Fill in the three values from Grafana
+// ("Send metrics" on the Prometheus data source), then run install.sh
+// --packages again to start the service.
+
+prometheus.remote_write "grafana" {
+	endpoint {
+		url = "https://GRAFANA_PUSH_ADDRESS/api/prom/push"
+
+		basic_auth {
+			username = "GRAFANA_USER_NUMBER"
+			password = "GRAFANA_WRITE_TOKEN"
+		}
+	}
+}

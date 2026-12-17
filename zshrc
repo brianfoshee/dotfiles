@@ -43,10 +43,6 @@ if command -v mise &>/dev/null; then
   fi
 fi
 
-# for setting up git / pgp
-# https://gist.github.com/troyfontaine/18c9146295168ee9ca2b30c00bd1b41e
-export GPG_TTY=$(tty)
-
 # Aliases
 alias gs='git status -s'
 alias gsc='git switch -c' # new way to git checkout -b
@@ -76,8 +72,6 @@ alias tns='tmux new -s'
 # This overwrites the existing zsh function r which is an alias for `fc -e -`
 # https://zsh.sourceforge.io/Doc/Release/Shell-Builtin-Commands.html
 alias r='bin/rails'
-# setup ESP IDF for building for ESP
-alias export-idf='. $HOME/Code/esp/esp-idf/export.sh'
 
 # History control
 export HISTFILE=~/.zsh_history
@@ -104,12 +98,14 @@ bindkey '\e[B' history-beginning-search-forward
 # add uv binaries to path
 export PATH="$HOME/.local/bin:$PATH"
 
-# Added by LM Studio CLI (lms)
-export PATH="$PATH:$HOME/.lmstudio/bin"
-# End of LM Studio CLI section
+# add the oMLX programs to path
+export PATH="$PATH:$HOME/.omlx/bin"
 
-# add oMLX binary to path
-export PATH="$PATH:$HOME/.omlx/bin/omlx"
+# Config for this machine's role (personal or factory), where the role has any.
+# install.sh writes the role to ~/.machine_role.
+role_rc="$HOME/.dotfiles/zsh/$(cat ~/.machine_role 2>/dev/null).zsh"
+[[ -s $role_rc ]] && source $role_rc
+unset role_rc
 
 # Machine-specific config (API tokens, VM env, host overrides).
 # Not tracked in this repo. Sourced last so it can override anything above.

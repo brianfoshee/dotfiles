@@ -1,0 +1,59 @@
+# Packages for Brian's personal computers, on top of Brewfile.
+# Refresh from a personal machine with the command in AGENTS.md.
+
+tap "cloudflare/cloudflare"
+tap "stripe/stripe-cli"
+# JPEG image codec that aids compression and decompression
+brew "jpeg-turbo"
+# General-purpose data compression with high compression ratio
+brew "xz"
+# Cross-platform make
+brew "cmake"
+# USB programmer
+brew "dfu-util"
+# Read, write, modify, and display EXIF data on the command-line
+brew "exif"
+# Perl lib for reading and writing EXIF metadata
+brew "exiftool"
+# Validating, recursive, caching DNS resolver
+brew "unbound"
+# GNU database manager
+brew "gdbm"
+# Command-line, double-entry accounting tool
+brew "ledger"
+# Mac App Store command-line interface
+brew "mas"
+# HTTP/2 C Library
+brew "nghttp2"
+# QR Code generation
+brew "qrencode"
+# Rsync for cloud storage
+brew "rclone"
+# Persistent key-value database, with built-in net interface
+brew "redis"
+# Executes a program periodically, showing output fullscreen
+brew "watch"
+# Watch files and take action when they change
+brew "watchman"
+# Internet file retriever
+brew "wget"
+# Feature-rich command-line audio/video downloader
+brew "yt-dlp"
+# UNIX shell (command interpreter)
+brew "zsh"
+# Cloudflare Tunnel
+brew "cloudflare/cloudflare/cloudflared"
+# Stripe CLI utility
+brew "stripe/stripe-cli/stripe"
+# Electronics prototyping platform
+cask "arduino"
+# Data backup and storage service
+cask "backblaze"
+# Hard disk backup and cloning utility
+cask "carbon-copy-cloner"
+# Free and open-source RSS reader
+cask "netnewswire"
+# Batch image processor
+cask "retrobatch"
+# Tool that provides consistent, highly configurable symbols for apps
+cask "sf-symbols"

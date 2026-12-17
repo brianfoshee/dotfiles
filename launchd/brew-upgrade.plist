@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Runs brew_upgrade.sh every night at 4:00 AM, this machine's time.
+     install.sh copies this to ~/Library/LaunchAgents with __HOME__ filled in. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.brianfoshee.brew-upgrade</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>__HOME__/.dotfiles/brew_upgrade.sh</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/opt/homebrew/sbin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>4</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>__HOME__/Library/Logs/brew-upgrade.log</string>
+    <key>StandardErrorPath</key>
+    <string>__HOME__/Library/Logs/brew-upgrade.log</string>
+</dict>
+</plist>

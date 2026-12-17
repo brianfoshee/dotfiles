@@ -1,3 +1,6 @@
+# Made when the tests import sync_mcp.py
+__pycache__/
+
 # Made by install.sh for this machine's role
 /role.md
 /AGENTS.md

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Runs omlx_stats.py once a minute, so Alloy has oMLX's numbers to send.
+     install.sh copies this to ~/Library/LaunchAgents with __HOME__ filled in. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.brianfoshee.omlx-stats</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>__HOME__/.dotfiles/omlx_stats.py</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>60</integer>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>__HOME__/Library/Logs/omlx-stats.log</string>
+    <key>StandardErrorPath</key>
+    <string>__HOME__/Library/Logs/omlx-stats.log</string>
+</dict>
+</plist>
