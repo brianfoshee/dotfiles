@@ -147,7 +147,8 @@ if [ "$PACKAGES" = 1 ]; then
     # Claude Code's installer puts it at ~/.local/bin/claude, and it updates itself.
     if [ ! -x "$HOME/.local/bin/claude" ]; then
         echo "Installing Claude Code"
-        curl -fsSL https://claude.ai/install.sh | bash
+        installer="$(curl -fsSL https://claude.ai/install.sh)"
+        bash <<<"$installer"
     fi
     bash "$DOTFILES_DIR/install_omlx.sh"
     if [ "$DOTFILES_ROLE" = factory ]; then

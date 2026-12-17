@@ -220,6 +220,16 @@ test_packages_installs_claude_code_when_missing() {
         holds "$home/calls.log" "curl -fsSL https://claude.ai/install.sh"
 }
 
+test_failed_claude_download_stops_install() {
+    local home status
+    home="$(packages_home)"
+    stub "$home" curl 'exit 22'
+    DOTFILES_ROLE=personal run_install "$home" --packages
+    status=$?
+    check "claude code: a failed download stops installation" test "$status" -ne 0
+    check "claude code: no success message after failure" lacks "$home/install.log" "installation complete"
+}
+
 test_packages_leaves_an_installed_claude_code() {
     local home
     home="$(new_home)"
@@ -477,6 +487,7 @@ test_unknown_option_is_refused
 test_mise_config_is_linked
 test_packages_installs_the_mise_tools_after_linking
 test_packages_installs_claude_code_when_missing
+test_failed_claude_download_stops_install
 test_packages_leaves_an_installed_claude_code
 test_omlx_is_left_alone_when_installed
 test_omlx_installs_the_newest_full_release_for_this_macos
