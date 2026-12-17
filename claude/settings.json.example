@@ -25,22 +25,12 @@
       "Bash(bundle exec rails credentials:*)",
       "Bash(bin/rails encrypted:*)",
       "Bash(rails encrypted:*)",
-      "Bash(bundle exec rails encrypted:*)",
-      "Bash(rm -rf /*)",
-      "Bash(rm -rf ~/*)"
+      "Bash(bundle exec rails encrypted:*)"
     ]
   },
   "statusLine": {
     "type": "command",
     "command": "~/.claude/statusline.sh"
-  },
-  "modelSettings": {
-    "claude-fable-5-1": {
-      "effortLevel": "medium"
-    },
-    "claude-opus-5-5": {
-      "effortLevel": "high"
-    }
   },
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,

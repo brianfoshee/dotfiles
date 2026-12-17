@@ -20,7 +20,7 @@ ln -s ~/.dotfiles/claude ~/.claude
   - Custom status line command (shows user, cwd, git branch, and dirty status)
   - Cleanup period (180 days - chat transcripts older than this are auto-removed)
   - Vim editor mode and fullscreen TUI
-  - A `permissions.deny` list as a safety net under `auto` mode (blocks reading secret files, Rails credentials commands, and `rm -rf` on `/` or `~`)
+  - A `permissions.deny` list as a safety net under `auto` mode (blocks reading secret files and Rails credentials commands)
 
   The live `settings.json` is **not** tracked in git — Claude Code rewrites it at runtime (embedding transient state like survey timestamps), so it's `.gitignore`d to avoid churn. The tracked template is **`settings.json.example`**.
 
