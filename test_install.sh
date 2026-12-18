@@ -440,7 +440,9 @@ SAMPLE
         test "$result" = '# TYPE macos_power_watts gauge
 macos_power_watts{component="cpu"} 1.234
 macos_power_watts{component="gpu"} 0.05
-macos_power_watts{component="ane"} 0'
+macos_power_watts{component="ane"} 0
+# TYPE macos_combined_power_watts gauge
+macos_combined_power_watts 1.284'
     check "power: rejects a sample with no valid readings" \
         rejects_invalid_power_sample
 }
