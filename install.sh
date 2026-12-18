@@ -6,7 +6,7 @@
 #                             plus the role's own list if it has one), oh-my-zsh, Claude Code and oMLX
 #                             where they are missing, the Ruby that
 #                             mise/config.toml names, and on a factory
-#                             machine the nightly Homebrew upgrade job
+#                             machine the nightly Homebrew upgrade and metrics jobs
 
 set -e
 
@@ -161,6 +161,8 @@ if [ "$PACKAGES" = 1 ]; then
         echo "Installing the oMLX stats job"
         mkdir -p "$HOME/.local/state/omlx-stats"
         load_job omlx-stats
+
+        "$DOTFILES_DIR/install_power.sh"
 
         # A factory machine sends its CPU, memory and disk stats to Grafana
         # through Alloy, which reads every .alloy file in its folder.

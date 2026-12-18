@@ -1,4 +1,4 @@
-// Sends this machine's CPU, memory, disk and network stats to Grafana, with
+// Sends this machine's CPU, memory, disk, power and network stats to Grafana, with
 // oMLX's numbers where it runs.
 // Where they go is in remote.alloy, which is not tracked (see
 // remote.alloy.example).
@@ -7,7 +7,7 @@ prometheus.exporter.unix "machine" {
 	// A Mac with no power record fails this one on every read.
 	disable_collectors = ["thermal"]
 
-	// oMLX's numbers, which omlx_stats.py writes here once a minute.
+	// omlx_stats.py and the link to the system power sample share this folder.
 	textfile {
 		directory = sys.env("HOME") + "/.local/state/omlx-stats"
 	}

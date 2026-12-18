@@ -26,6 +26,8 @@ new_home() {
     mkdir -p "$home/Applications/oMLX.app"
     # No test loads a job on this machine: launchctl is a stand-in too.
     stub "$home" launchctl
+    # The factory power sampler installs a system job. Never run sudo here.
+    stub "$home" sudo
     echo "$home"
 }
 
@@ -424,6 +426,75 @@ test_factory_gets_the_omlx_stats_job() {
         test -d "$home/.local/state/omlx-stats"
 }
 
+test_power_metrics() {
+    local result
+    result="$(bash -c 'source "$1" && render_power' bash "$REPO/power_stats.sh" <<'SAMPLE'
+CPU Power: 1234 mW
+GPU Power: 50 mW
+ANE Power: 0 mW
+Combined Power (CPU + GPU + ANE): 1284 mW
+GPU Power: 52 mW
+SAMPLE
+    )"
+    check "power: converts component milliwatts to watts and keeps zero readings" \
+        test "$result" = '# TYPE macos_power_watts gauge
+macos_power_watts{component="cpu"} 1.234
+macos_power_watts{component="gpu"} 0.05
+macos_power_watts{component="ane"} 0'
+    check "power: rejects a sample with no valid readings" \
+        rejects_invalid_power_sample
+}
+
+rejects_invalid_power_sample() {
+    local status
+    bash -c 'source "$1" && render_power' bash "$REPO/power_stats.sh" <<<"GPU Power: unavailable" >/dev/null
+    status=$?
+    test "$status" -eq 1
+}
+
+test_factory_collects_power() {
+    local home
+    home="$(packages_home)"
+    DOTFILES_ROLE=factory run_install "$home" --packages
+    check "power: Alloy reads the system sample through its textfile directory" \
+        links_to "$home/.local/state/omlx-stats/power.prom" /private/var/run/com.brianfoshee.power-stats.prom
+    check "power: the system job is a valid plist" \
+        plutil -lint -s "$home/.dotfiles/launchd/power-stats.plist"
+}
+
+run_power_install() {
+    local home="$1"
+    (cd "$home" && HOME="$home" PATH="$home/stubs:/usr/bin:/bin" \
+        "$home/.dotfiles/install_power.sh") >"$home/power.log" 2>&1
+}
+
+test_standalone_power_install() {
+    local home
+    home="$(new_home)"
+    echo personal >"$home/.machine_role"
+    if run_power_install "$home"; then
+        fail "power: refused to install on a personal Mac"
+    else
+        check "power: explains the factory role requirement" holds "$home/power.log" "factory"
+    fi
+    echo factory >"$home/.machine_role"
+    check "power: standalone install succeeds" run_power_install "$home"
+    check "power: standalone install can be repeated" run_power_install "$home"
+    check "power: standalone install links the system sample" \
+        links_to "$home/.local/state/omlx-stats/power.prom" /private/var/run/com.brianfoshee.power-stats.prom
+    check "power: standalone install leaves other dotfiles alone" test ! -L "$home/.gitconfig"
+
+    home="$(new_home)"
+    echo factory >"$home/.machine_role"
+    stub "$home" sudo "exit 1"
+    if run_power_install "$home"; then
+        fail "power: installation should fail without permission"
+    else
+        check "power: failed install leaves no broken link for Alloy" \
+            test ! -L "$home/.local/state/omlx-stats/power.prom"
+    fi
+}
+
 test_personal_sends_no_stats() {
     local home
     home="$(packages_home)"
@@ -431,6 +502,7 @@ test_personal_sends_no_stats() {
     check "stats: a personal machine gets no Alloy config" \
         test ! -e "$home/brew/etc/grafana-alloy"
     check "stats: and starts no service" lacks "$home/calls.log" "brew services"
+    check "power: a personal machine gets no power stats link" test ! -L "$home/.local/state/omlx-stats/power.prom"
     check "stats: and gets no jobs" test ! -e "$home/Library/LaunchAgents"
 }
 
@@ -439,6 +511,9 @@ test_factory_gets_the_stats_config_and_waits_for_the_address
 test_factory_starts_the_stats_service_once_filled_in
 test_personal_sends_no_stats
 test_factory_gets_the_omlx_stats_job
+test_power_metrics
+test_factory_collects_power
+test_standalone_power_install
 test_factory_gets_the_nightly_upgrade_job
 test_personal_gets_no_upgrade_job
 test_plain_run_leaves_the_upgrade_job_alone
