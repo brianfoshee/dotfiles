@@ -46,6 +46,9 @@ run `install_power.sh` to copy `power_stats.sh` and `launchd/power-stats.plist` 
 `/Library/PrivilegedHelperTools` and `/Library/LaunchDaemons`. Keep the
 daemon's executable and output outside the user's writable directories.
 Alloy reads the sample through `~/.local/state/omlx-stats/power.prom`.
+The sampler reads clock speeds, residency and thermal pressure from
+`powermetrics`. Keep battery readings limited to named numeric fields from
+`ioreg` because the battery registry also holds hardware identifiers.
 
 **A machine's role decides three things.** `~/.machine_role` (`personal` or
 `factory`, written by `install.sh`) picks the agent rules in `agents/roles/`,
@@ -115,4 +118,5 @@ brew bundle dump --file=/tmp/Brewfile.now        # snapshot what's installed, to
 bash test_install.sh                             # the installer, in a throwaway home
 uv run agents/test_sync_mcp.py                  # the MCP sync
 python3 test_omlx_stats.py                       # the oMLX stats file
+python3 -m unittest discover -s tests            # hardware metrics and status lines
 ```

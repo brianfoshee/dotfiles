@@ -34,16 +34,9 @@ oMLX's live numbers (requests running and waiting), put an oMLX API key in
 `~/.omlx-api-token`, `chmod 600`; a sub key is enough.
 
 On a factory Mac, `--packages` uses `sudo` to install a system LaunchDaemon
-for Apple's `powermetrics`. It samples CPU, GPU and Neural Engine power over
-one-minute intervals. These are component estimates in watts. They exclude
-other parts of the Mac. On a factory Mac already running Alloy, run
-`./install_power.sh` to install or update just the root-owned sampler and
-its plist. Repeat after changing `power_stats.sh` or its plist.
-
-Alloy sends the samples to the same Grafana destination as oMLX. Allow two
-minutes for the first sample and scrape. Query `macos_power_watts` in Grafana
-and filter by `instance` (hostname) or `component` (`cpu`, `gpu`, `ane`).
-Check local readings with `cat ~/.local/state/omlx-stats/power.prom`.
+for [hardware metrics](#factory-hardware-metrics). On a factory Mac already
+running Alloy, run `./install_power.sh` to install or update just the
+root-owned sampler and its plist. Repeat after changing either file.
 
 Without `--packages` the script links the files, seeds missing configs and
 sets up installed agents. A later run without `DOTFILES_ROLE` keeps the role
@@ -60,6 +53,37 @@ in `~/.codex/config.toml`. It selects **Dotfiles statusline** unless you've alre
 chosen a provider. Restart Codex to load changes. To switch providers, run
 `/statusline` and choose **Choose a status line provider**. Later installs keep
 your choice.
+
+## Factory hardware metrics
+
+Alloy sends hardware samples to the same Grafana destination as oMLX every
+minute. Filter by `instance` (hostname). Allow two minutes for the first
+sample and scrape. Check the sampler's output on the Mac with
+`cat ~/.local/state/omlx-stats/power.prom`.
+
+| Grafana query | Reading |
+| --- | --- |
+| `macos_power_watts` | Estimated watts per component (`cpu`, `gpu`, `ane`) |
+| `macos_combined_power_watts` | Apple's combined estimate for those three components |
+| `macos_system_load_watts` | System load reported by the battery controller |
+| `macos_system_input_watts` | Power entering the Mac, which can include charging |
+| `macos_thermal_pressure` | Current pressure level, such as `level="nominal"` |
+| `100 * macos_gpu_active_ratio` | Percentage of time the GPU was active |
+| `macos_cpu_cluster_frequency_hertz / 1e6` | Active frequency in MHz for each cluster |
+| `100 * node_power_supply_current_capacity / node_power_supply_max_capacity` | Battery percentage from Alloy's built-in power supply collector |
+
+`powermetrics` reports frequency and active and idle time per CPU core, per
+cluster and for the GPU. The `macos_cpu_`, `macos_cpu_cluster_` and
+`macos_gpu_` metrics include a `frequency_ratio` series for each clock
+speed (`hertz`). These preserve the percentages in the sample as fractions
+from 0 to 1. `macos_gpu_requested_state_ratio` tracks requested GPU states
+separately. A ten-core MacBook Pro can produce about 180 series for the
+clock speeds and GPU states alone.
+
+Where available, `ioreg` provides battery cycles, voltage, design and full
+charge capacities, adapter rating, and system input voltage and current.
+These readings are snapshots at the end of the interval. Wall outlet
+consumption and fan speed are outside this sampler's coverage.
 
 ## Manual symlinks
 
