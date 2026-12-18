@@ -33,6 +33,18 @@ and write token: fill it in, then run `./install.sh --packages` again. For
 oMLX's live numbers (requests running and waiting), put an oMLX API key in
 `~/.omlx-api-token`, `chmod 600`; a sub key is enough.
 
+On a factory Mac, `--packages` uses `sudo` to install a system LaunchDaemon
+for Apple's `powermetrics`. It samples CPU, GPU and Neural Engine power over
+one-minute intervals. These are component estimates in watts. They exclude
+other parts of the Mac. On a factory Mac already running Alloy, run
+`./install_power.sh` to install or update just the root-owned sampler and
+its plist. Repeat after changing `power_stats.sh` or its plist.
+
+Alloy sends the samples to the same Grafana destination as oMLX. Allow two
+minutes for the first sample and scrape. Query `macos_power_watts` in Grafana
+and filter by `instance` (hostname) or `component` (`cpu`, `gpu`, `ane`).
+Check local readings with `cat ~/.local/state/omlx-stats/power.prom`.
+
 Without `--packages` the script links the files, seeds missing configs and
 sets up installed agents. A later run without `DOTFILES_ROLE` keeps the role
 recorded in `~/.machine_role`.

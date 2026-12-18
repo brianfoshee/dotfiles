@@ -41,6 +41,12 @@ untracked `~/.omlx-api-token` holds an oMLX API key (a sub key is enough), it
 also reads the status page for requests running and waiting, which
 models are loaded or loading, uptime and version.
 
+**Apple's `powermetrics` requires root.** Factory installs with `--packages`
+run `install_power.sh` to copy `power_stats.sh` and `launchd/power-stats.plist` into
+`/Library/PrivilegedHelperTools` and `/Library/LaunchDaemons`. Keep the
+daemon's executable and output outside the user's writable directories.
+Alloy reads the sample through `~/.local/state/omlx-stats/power.prom`.
+
 **A machine's role decides three things.** `~/.machine_role` (`personal` or
 `factory`, written by `install.sh`) picks the agent rules in `agents/roles/`,
 the shell file in `zsh/` that `zshrc` sources, and the `Brewfile.<role>` that
