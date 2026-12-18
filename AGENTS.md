@@ -116,6 +116,7 @@ Reload after editing: `:source ~/.vimrc`, `source ~/.zshrc`,
 ./install.sh --packages                          # links, plus Brewfile and the role's own list
 brew bundle dump --file=/tmp/Brewfile.now        # snapshot what's installed, to compare by hand
 bash test_install.sh                             # the installer, in a throwaway home
+bash test_alloy.sh                               # local macOS scrape with Alloy and jq
 uv run agents/test_sync_mcp.py                  # the MCP sync
 python3 test_omlx_stats.py                       # the oMLX stats file
 python3 -m unittest discover -s tests            # hardware metrics and status lines

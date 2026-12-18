@@ -30,6 +30,24 @@ discovery.relabel "machine" {
 
 prometheus.scrape "machine" {
 	targets         = discovery.relabel.machine.output
-	forward_to      = [prometheus.remote_write.grafana.receiver]
+	forward_to      = [prometheus.relabel.machine.receiver]
 	scrape_interval = "60s"
+}
+
+prometheus.relabel "machine" {
+	forward_to = [prometheus.remote_write.grafana.receiver]
+
+	// Keep the Data volume, top-level drives and metrics without a mountpoint.
+	rule {
+		source_labels = ["mountpoint"]
+		action        = "keep"
+		regex         = "(/System/Volumes/Data|/Volumes/[^/]+)?"
+	}
+
+	// macOS can mount its own recovery volume alongside external drives.
+	rule {
+		source_labels = ["mountpoint"]
+		action        = "drop"
+		regex         = "/Volumes/Recovery"
+	}
 }

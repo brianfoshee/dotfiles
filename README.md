@@ -61,6 +61,11 @@ minute. Filter by `instance` (hostname). Allow two minutes for the first
 sample and scrape. Check the sampler's output on the Mac with
 `cat ~/.local/state/omlx-stats/power.prom`.
 
+For filesystem usage, Alloy forwards `/System/Volumes/Data` and mounts
+directly under `/Volumes` except `/Volumes/Recovery`. This keeps system and
+simulator mounts out of the dashboard. After pulling changes to
+`alloy/machine.alloy`, run `brew services restart grafana-alloy`.
+
 | Grafana query | Reading |
 | --- | --- |
 | `macos_power_watts` | Estimated watts per component (`cpu`, `gpu`, `ane`) |
